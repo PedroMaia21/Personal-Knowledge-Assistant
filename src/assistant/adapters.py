@@ -1,7 +1,7 @@
 # src/assistant/adapters.py
 from src.core.embedding_client import EmbeddingClient
 from src.core.chroma_client import ChromaClient
-from src.retrieval.search import semantic_search_reranked
+from src.retrieval.search import semantic_search
 from src.config.prompts import build_rag_prompt, SYSTEM_PROMPT
 from src.models.llm import generate_chat_response
 
@@ -13,6 +13,13 @@ class SearchRetriever:
     Receives an EmbeddingClient and a ChromaClient instead of letting
     search.py construct its own defaults — the caller (app.py / test
     setup) owns the single shared instances for the process.
+
+    Returns the top-k chunks in pure cosine-distance order
+    (semantic_search). The heuristic reranker is not applied: the offline
+    evaluation (data/evaluation/reranker_offline_eval_report.md) found it
+    hurt ChunkerV2 (Acc@1 14/20 -> 10/20) and gave ChunkerV1 only +1/20.
+    semantic_search_reranked() and src/utils/reranker.py remain available
+    for evaluation scripts.
     """
 
     def __init__(
@@ -24,7 +31,7 @@ class SearchRetriever:
         self.chroma_client = chroma_client or ChromaClient()
 
     def retrieve(self, question, k):
-        return semantic_search_reranked(
+        return semantic_search(
             question,
             top_k=k,
             embedding_client=self.embedding_client,

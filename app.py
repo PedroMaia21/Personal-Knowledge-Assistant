@@ -9,7 +9,7 @@ those all stay in the existing backend modules:
         ↓
     src/assistant/rag_assistant.py   (RAGAssistant)
         ↓
-    src/retrieval/search.py          (semantic_search_reranked)
+    src/retrieval/search.py          (semantic_search — distance-only)
         ↓
     src/vectorstore/chroma_store.py  (ChromaDB)
         ↓

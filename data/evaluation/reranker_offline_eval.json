@@ -1,0 +1,4369 @@
+{
+  "timestamp": "2026-12-07T15:37:51+00:00",
+  "git_commit": "20111ae33f178acbd84babc47073eec6c43e5f33",
+  "git_worktree_dirty": true,
+  "python": "3.14.2",
+  "script": "scripts/evaluate_reranker.py",
+  "phase": "Phase 3 Stage 1 (offline; stored top-5 only; no retrieval, no LLM, no ChromaDB)",
+  "inputs": {
+    "data/evaluation/eval_queries.json": "43adfdd507ec4f0afc143ff577a933ec3cb5f750ba992a2c4fb89fa49f1b47ab",
+    "data/evaluation/eval_results_v1_isolated.json": "b6d9eccadb677c39f76037df553de390675371343e4992dbe0504eda5f728a49",
+    "data/evaluation/eval_results_v2_isolated.json": "2ba6e2f406de2c9e927683dbf444ccf7b211a9d8d2ab22bd01c12107d0e96ebc",
+    "data/evaluation/distance_only_acc1.json": "c84df1785c6d5b09dbd5ac58e8b3e75bc23eb64fe2078939343ba9415a22c9cb",
+    "src/utils/reranker.py": "ab44cd33f336243dd222976bf441b5ceee13b1f06b2d7885a27bc7d8b373d545",
+    "src/ingestion/chunking.py": "9bc0539d9f0f4be22e6226d08c36fae93e5f87f10918d7aa7c8506e71f7c92e4"
+  },
+  "knowledge_base": {
+    "path": "data/raw",
+    "num_documents": 17,
+    "fingerprint": "3ecabcd6a87f5b79"
+  },
+  "stored_runs": {
+    "v1": {
+      "git_commit": "277553bf324f9654cdfc1e5b08f4094cc2853c61",
+      "timestamp": "2026-11-01T17:47:37+00:00",
+      "embedding_model": "nomic-embed-text",
+      "embedding_model_digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "num_chunks": 82,
+      "top_k": 5
+    },
+    "v2": {
+      "git_commit": "277553bf324f9654cdfc1e5b08f4094cc2853c61",
+      "timestamp": "2026-11-01T17:48:32+00:00",
+      "embedding_model": "nomic-embed-text",
+      "embedding_model_digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "num_chunks": 66,
+      "top_k": 5
+    }
+  },
+  "reranker_constants": {
+    "MIN_WORDS": 40,
+    "SIZE_PENALTY": -0.1,
+    "CONTINUITY_BONUS": 0.15,
+    "ADJACENCY_GAP": 1
+  },
+  "arms": {
+    "D": "ascending cosine distance (semantic_search order)",
+    "R": "src.utils.reranker.rerank() (production)",
+    "R-size": "distance_score + continuity_bonus (no size penalty)",
+    "R-cont": "distance_score + size_bonus (no continuity bonus)"
+  },
+  "definitions": {
+    "acc_at_1": "rank-1 chunk's source contains expected_source (evaluate_retrieval rule)",
+    "mrr_at_5": "mean of 1/rank of the first chunk from expected_source; 0 if none in top 5; averaged over all queries (mrr_at_5_rankable: over rankable queries only)",
+    "rankable": "expected_source appears in the stored top 5 (identical for every arm)",
+    "helped/hurt/tied": "paired per query vs D; acc1 on correct_at_1, rr on reciprocal rank",
+    "top1_change_signal": "which signal changed R's rank-1 chunk vs D, from the single-signal arms",
+    "tie_sensitive": "a metric changes if equal stored (4 dp) distances are ordered the other way"
+  },
+  "validation": {
+    "passed": true,
+    "checks": [
+      "query sets identical to eval_queries.json",
+      "rebuilt chunk count equals stored num_chunks; every candidate found",
+      "every arm is a permutation of the same 5 stored candidates",
+      "D is ascending distance",
+      "recomputed final_score within 2e-4 of stored for every candidate",
+      "stored final_score - 1/(1+d) is a valid size+continuity bonus",
+      "recomputed rerank() order equals stored order for every query",
+      "rank_with(R) equals rerank() for every query",
+      "R correct_at_1 / hit@5 equal stored per-query values and counts",
+      "D and R Acc@1 and first-relevant ranks equal distance_only_acc1.json"
+    ]
+  },
+  "summary": {
+    "v1": {
+      "queries": 20,
+      "rankable_queries": 17,
+      "unrankable_ids": [
+        "q06",
+        "q09",
+        "q10"
+      ],
+      "arms": {
+        "D": {
+          "acc_at_1": {
+            "count": 12,
+            "of": 20
+          },
+          "mrr_at_5": 0.7042,
+          "mrr_at_5_rankable": 0.8284,
+          "hit_at_5": 17
+        },
+        "R": {
+          "acc_at_1": {
+            "count": 13,
+            "of": 20
+          },
+          "mrr_at_5": 0.7083,
+          "mrr_at_5_rankable": 0.8333,
+          "hit_at_5": 17,
+          "acc1_vs_D": {
+            "helped": 3,
+            "hurt": 2,
+            "tied": 15,
+            "net": 1,
+            "helped_ids": [
+              "q03",
+              "q11",
+              "q18"
+            ],
+            "hurt_ids": [
+              "q05",
+              "q20"
+            ],
+            "sign_test_p": 1.0
+          },
+          "rr_vs_D": {
+            "helped": 3,
+            "hurt": 3,
+            "tied": 14,
+            "net": 0
+          },
+          "top1_changed": 8
+        },
+        "R-size": {
+          "acc_at_1": {
+            "count": 13,
+            "of": 20
+          },
+          "mrr_at_5": 0.7083,
+          "mrr_at_5_rankable": 0.8333,
+          "hit_at_5": 17,
+          "acc1_vs_D": {
+            "helped": 3,
+            "hurt": 2,
+            "tied": 15,
+            "net": 1,
+            "helped_ids": [
+              "q03",
+              "q11",
+              "q18"
+            ],
+            "hurt_ids": [
+              "q05",
+              "q20"
+            ],
+            "sign_test_p": 1.0
+          },
+          "rr_vs_D": {
+            "helped": 3,
+            "hurt": 3,
+            "tied": 14,
+            "net": 0
+          },
+          "top1_changed": 7
+        },
+        "R-cont": {
+          "acc_at_1": {
+            "count": 13,
+            "of": 20
+          },
+          "mrr_at_5": 0.7292,
+          "mrr_at_5_rankable": 0.8578,
+          "hit_at_5": 17,
+          "acc1_vs_D": {
+            "helped": 1,
+            "hurt": 0,
+            "tied": 19,
+            "net": 1,
+            "helped_ids": [
+              "q11"
+            ],
+            "hurt_ids": [],
+            "sign_test_p": 1.0
+          },
+          "rr_vs_D": {
+            "helped": 1,
+            "hurt": 0,
+            "tied": 19,
+            "net": 1
+          },
+          "top1_changed": 2
+        }
+      },
+      "top1_change_signal": {
+        "combined": 1,
+        "continuity": 6,
+        "size_penalty": 1
+      },
+      "by_expected_file_type": {
+        "md": {
+          "D": {
+            "acc_at_1": 3,
+            "of": 5
+          },
+          "R": {
+            "acc_at_1": 4,
+            "of": 5
+          },
+          "R-size": {
+            "acc_at_1": 4,
+            "of": 5
+          },
+          "R-cont": {
+            "acc_at_1": 3,
+            "of": 5
+          },
+          "R_vs_D_acc1": {
+            "tied": 4,
+            "helped": 1
+          }
+        },
+        "py": {
+          "D": {
+            "acc_at_1": 9,
+            "of": 15
+          },
+          "R": {
+            "acc_at_1": 9,
+            "of": 15
+          },
+          "R-size": {
+            "acc_at_1": 9,
+            "of": 15
+          },
+          "R-cont": {
+            "acc_at_1": 10,
+            "of": 15
+          },
+          "R_vs_D_acc1": {
+            "tied": 11,
+            "hurt": 2,
+            "helped": 2
+          }
+        }
+      },
+      "tie_sensitive_ids": []
+    },
+    "v2": {
+      "queries": 20,
+      "rankable_queries": 18,
+      "unrankable_ids": [
+        "q06",
+        "q10"
+      ],
+      "arms": {
+        "D": {
+          "acc_at_1": {
+            "count": 14,
+            "of": 20
+          },
+          "mrr_at_5": 0.7725,
+          "mrr_at_5_rankable": 0.8583,
+          "hit_at_5": 18
+        },
+        "R": {
+          "acc_at_1": {
+            "count": 10,
+            "of": 20
+          },
+          "mrr_at_5": 0.6142,
+          "mrr_at_5_rankable": 0.6824,
+          "hit_at_5": 18,
+          "acc1_vs_D": {
+            "helped": 1,
+            "hurt": 5,
+            "tied": 14,
+            "net": -4,
+            "helped_ids": [
+              "q03"
+            ],
+            "hurt_ids": [
+              "q04",
+              "q16",
+              "q17",
+              "q18",
+              "q20"
+            ],
+            "sign_test_p": 0.2188
+          },
+          "rr_vs_D": {
+            "helped": 1,
+            "hurt": 6,
+            "tied": 13,
+            "net": -5
+          },
+          "top1_changed": 9
+        },
+        "R-size": {
+          "acc_at_1": {
+            "count": 11,
+            "of": 20
+          },
+          "mrr_at_5": 0.6517,
+          "mrr_at_5_rankable": 0.7241,
+          "hit_at_5": 18,
+          "acc1_vs_D": {
+            "helped": 1,
+            "hurt": 4,
+            "tied": 15,
+            "net": -3,
+            "helped_ids": [
+              "q03"
+            ],
+            "hurt_ids": [
+              "q04",
+              "q16",
+              "q17",
+              "q20"
+            ],
+            "sign_test_p": 0.375
+          },
+          "rr_vs_D": {
+            "helped": 1,
+            "hurt": 5,
+            "tied": 14,
+            "net": -4
+          },
+          "top1_changed": 8
+        },
+        "R-cont": {
+          "acc_at_1": {
+            "count": 13,
+            "of": 20
+          },
+          "mrr_at_5": 0.735,
+          "mrr_at_5_rankable": 0.8167,
+          "hit_at_5": 18,
+          "acc1_vs_D": {
+            "helped": 0,
+            "hurt": 1,
+            "tied": 19,
+            "net": -1,
+            "helped_ids": [],
+            "hurt_ids": [
+              "q18"
+            ],
+            "sign_test_p": 1.0
+          },
+          "rr_vs_D": {
+            "helped": 0,
+            "hurt": 1,
+            "tied": 19,
+            "net": -1
+          },
+          "top1_changed": 1
+        }
+      },
+      "top1_change_signal": {
+        "continuity": 8,
+        "size_penalty": 1
+      },
+      "by_expected_file_type": {
+        "md": {
+          "D": {
+            "acc_at_1": 3,
+            "of": 5
+          },
+          "R": {
+            "acc_at_1": 2,
+            "of": 5
+          },
+          "R-size": {
+            "acc_at_1": 2,
+            "of": 5
+          },
+          "R-cont": {
+            "acc_at_1": 3,
+            "of": 5
+          },
+          "R_vs_D_acc1": {
+            "tied": 2,
+            "helped": 1,
+            "hurt": 2
+          }
+        },
+        "py": {
+          "D": {
+            "acc_at_1": 11,
+            "of": 15
+          },
+          "R": {
+            "acc_at_1": 8,
+            "of": 15
+          },
+          "R-size": {
+            "acc_at_1": 9,
+            "of": 15
+          },
+          "R-cont": {
+            "acc_at_1": 10,
+            "of": 15
+          },
+          "R_vs_D_acc1": {
+            "hurt": 3,
+            "tied": 12
+          }
+        }
+      },
+      "tie_sensitive_ids": []
+    }
+  },
+  "per_query": {
+    "v1": [
+      {
+        "id": "q01",
+        "query": "What is chunking?",
+        "expected_source": "chunking_v1.md",
+        "expected_file_type": "md",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "rag_assistant.py#3",
+              "chunking.py#0",
+              "chunking.py#1",
+              "chunking_v1.md#0",
+              "chunking_v1_eval_report.md#11"
+            ],
+            "top1": "rag_assistant.py#3",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          "R": {
+            "order": [
+              "chunking.py#0",
+              "chunking.py#1",
+              "rag_assistant.py#3",
+              "chunking_v1.md#0",
+              "chunking_v1_eval_report.md#11"
+            ],
+            "top1": "chunking.py#0",
+            "top1_source": "chunking.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          "R-size": {
+            "order": [
+              "chunking.py#0",
+              "chunking.py#1",
+              "rag_assistant.py#3",
+              "chunking_v1.md#0",
+              "chunking_v1_eval_report.md#11"
+            ],
+            "top1": "chunking.py#0",
+            "top1_source": "chunking.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          "R-cont": {
+            "order": [
+              "rag_assistant.py#3",
+              "chunking.py#0",
+              "chunking.py#1",
+              "chunking_v1.md#0",
+              "chunking_v1_eval_report.md#11"
+            ],
+            "top1": "rag_assistant.py#3",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 4,
+            "reciprocal_rank": 0.25
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "continuity",
+        "top1_signals": {
+          "D": {
+            "chunk": "rag_assistant.py#3",
+            "matches_expected": false,
+            "distance_score": 0.7733,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "chunking.py#0",
+            "matches_expected": false,
+            "distance_score": 0.7726,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q02",
+        "query": "What improvements are planned for ChunkerV2?",
+        "expected_source": "chunking_v2.md",
+        "expected_file_type": "md",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "chunking_v2.md#14",
+              "chunking_v2.md#0",
+              "chunking_v2.md#13",
+              "chunking_v1_eval_report.md#11",
+              "chunking_v2.md#16"
+            ],
+            "top1": "chunking_v2.md#14",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "chunking_v2.md#14",
+              "chunking_v2.md#13",
+              "chunking_v2.md#0",
+              "chunking_v1_eval_report.md#11",
+              "chunking_v2.md#16"
+            ],
+            "top1": "chunking_v2.md#14",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "chunking_v2.md#14",
+              "chunking_v2.md#13",
+              "chunking_v2.md#0",
+              "chunking_v1_eval_report.md#11",
+              "chunking_v2.md#16"
+            ],
+            "top1": "chunking_v2.md#14",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "chunking_v2.md#14",
+              "chunking_v2.md#0",
+              "chunking_v2.md#13",
+              "chunking_v1_eval_report.md#11",
+              "chunking_v2.md#16"
+            ],
+            "top1": "chunking_v2.md#14",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "chunking_v2.md#14",
+            "matches_expected": true,
+            "distance_score": 0.7774,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          },
+          "R": {
+            "chunk": "chunking_v2.md#14",
+            "matches_expected": true,
+            "distance_score": 0.7774,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q03",
+        "query": "What went wrong with chunk boundaries in the evaluation?",
+        "expected_source": "chunking_v1_eval_report.md",
+        "expected_file_type": "md",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "chunking_v2.md#11",
+              "chunking_v1_eval_report.md#12",
+              "chunking_v1_eval_report.md#10",
+              "chunking_v2.md#2",
+              "chunking_v1_eval_report.md#11"
+            ],
+            "top1": "chunking_v2.md#11",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": false,
+            "first_relevant_rank": 2,
+            "reciprocal_rank": 0.5
+          },
+          "R": {
+            "order": [
+              "chunking_v1_eval_report.md#11",
+              "chunking_v1_eval_report.md#12",
+              "chunking_v1_eval_report.md#10",
+              "chunking_v2.md#11",
+              "chunking_v2.md#2"
+            ],
+            "top1": "chunking_v1_eval_report.md#11",
+            "top1_source": "chunking_v1_eval_report.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "chunking_v1_eval_report.md#11",
+              "chunking_v1_eval_report.md#12",
+              "chunking_v1_eval_report.md#10",
+              "chunking_v2.md#11",
+              "chunking_v2.md#2"
+            ],
+            "top1": "chunking_v1_eval_report.md#11",
+            "top1_source": "chunking_v1_eval_report.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "chunking_v2.md#11",
+              "chunking_v1_eval_report.md#12",
+              "chunking_v1_eval_report.md#10",
+              "chunking_v2.md#2",
+              "chunking_v1_eval_report.md#11"
+            ],
+            "top1": "chunking_v2.md#11",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": false,
+            "first_relevant_rank": 2,
+            "reciprocal_rank": 0.5
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "helped",
+            "rr": "helped"
+          },
+          "R-size": {
+            "acc1": "helped",
+            "rr": "helped"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "continuity",
+        "top1_signals": {
+          "D": {
+            "chunk": "chunking_v2.md#11",
+            "matches_expected": false,
+            "distance_score": 0.8265,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "chunking_v1_eval_report.md#11",
+            "matches_expected": true,
+            "distance_score": 0.7839,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.3
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q04",
+        "query": "What are embeddings and how are they generated?",
+        "expected_source": "embedding.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "embedding.py#0",
+              "notes.md#4",
+              "project_mvp.md#1",
+              "search.py#0",
+              "chroma_store.py#0"
+            ],
+            "top1": "embedding.py#0",
+            "top1_source": "embedding.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "embedding.py#0",
+              "notes.md#4",
+              "project_mvp.md#1",
+              "search.py#0",
+              "chroma_store.py#0"
+            ],
+            "top1": "embedding.py#0",
+            "top1_source": "embedding.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "embedding.py#0",
+              "notes.md#4",
+              "project_mvp.md#1",
+              "search.py#0",
+              "chroma_store.py#0"
+            ],
+            "top1": "embedding.py#0",
+            "top1_source": "embedding.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "embedding.py#0",
+              "notes.md#4",
+              "project_mvp.md#1",
+              "search.py#0",
+              "chroma_store.py#0"
+            ],
+            "top1": "embedding.py#0",
+            "top1_source": "embedding.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "embedding.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7568,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "embedding.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7568,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q05",
+        "query": "How do I store chunks in ChromaDB?",
+        "expected_source": "chroma_store.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "chroma_store.py#0",
+              "search.py#0",
+              "chunking_v1_eval_report.md#2",
+              "chunking_v1_eval_report.md#1",
+              "rag_assistant.py#3"
+            ],
+            "top1": "chroma_store.py#0",
+            "top1_source": "chroma_store.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "chunking_v1_eval_report.md#2",
+              "chunking_v1_eval_report.md#1",
+              "chroma_store.py#0",
+              "search.py#0",
+              "rag_assistant.py#3"
+            ],
+            "top1": "chunking_v1_eval_report.md#2",
+            "top1_source": "chunking_v1_eval_report.md",
+            "correct_at_1": false,
+            "first_relevant_rank": 3,
+            "reciprocal_rank": 0.3333
+          },
+          "R-size": {
+            "order": [
+              "chunking_v1_eval_report.md#2",
+              "chunking_v1_eval_report.md#1",
+              "chroma_store.py#0",
+              "search.py#0",
+              "rag_assistant.py#3"
+            ],
+            "top1": "chunking_v1_eval_report.md#2",
+            "top1_source": "chunking_v1_eval_report.md",
+            "correct_at_1": false,
+            "first_relevant_rank": 3,
+            "reciprocal_rank": 0.3333
+          },
+          "R-cont": {
+            "order": [
+              "chroma_store.py#0",
+              "search.py#0",
+              "chunking_v1_eval_report.md#2",
+              "chunking_v1_eval_report.md#1",
+              "rag_assistant.py#3"
+            ],
+            "top1": "chroma_store.py#0",
+            "top1_source": "chroma_store.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "hurt",
+            "rr": "hurt"
+          },
+          "R-size": {
+            "acc1": "hurt",
+            "rr": "hurt"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "continuity",
+        "top1_signals": {
+          "D": {
+            "chunk": "chroma_store.py#0",
+            "matches_expected": true,
+            "distance_score": 0.807,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "chunking_v1_eval_report.md#2",
+            "matches_expected": false,
+            "distance_score": 0.7387,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q06",
+        "query": "What distance metric does the vector store use?",
+        "expected_source": "chroma_store.py",
+        "expected_file_type": "py",
+        "rankable": false,
+        "arms": {
+          "D": {
+            "order": [
+              "notes.md#4",
+              "notes.md#5",
+              "notes.md#7",
+              "helpers.py#0",
+              "chunking_v1_eval_report.md#2"
+            ],
+            "top1": "notes.md#4",
+            "top1_source": "notes.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R": {
+            "order": [
+              "notes.md#4",
+              "notes.md#5",
+              "notes.md#7",
+              "helpers.py#0",
+              "chunking_v1_eval_report.md#2"
+            ],
+            "top1": "notes.md#4",
+            "top1_source": "notes.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R-size": {
+            "order": [
+              "notes.md#4",
+              "notes.md#5",
+              "notes.md#7",
+              "helpers.py#0",
+              "chunking_v1_eval_report.md#2"
+            ],
+            "top1": "notes.md#4",
+            "top1_source": "notes.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R-cont": {
+            "order": [
+              "notes.md#4",
+              "notes.md#5",
+              "notes.md#7",
+              "helpers.py#0",
+              "chunking_v1_eval_report.md#2"
+            ],
+            "top1": "notes.md#4",
+            "top1_source": "notes.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "notes.md#4",
+            "matches_expected": false,
+            "distance_score": 0.7501,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          },
+          "R": {
+            "chunk": "notes.md#4",
+            "matches_expected": false,
+            "distance_score": 0.7501,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q07",
+        "query": "How is the RAG prompt assembled?",
+        "expected_source": "prompts.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "rag_assistant.py#0",
+              "prompts.py#2",
+              "query.py#0",
+              "rag_assistant.py#1",
+              "rag_assistant.py#2"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 2,
+            "reciprocal_rank": 0.5
+          },
+          "R": {
+            "order": [
+              "rag_assistant.py#1",
+              "rag_assistant.py#0",
+              "rag_assistant.py#2",
+              "prompts.py#2",
+              "query.py#0"
+            ],
+            "top1": "rag_assistant.py#1",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          "R-size": {
+            "order": [
+              "rag_assistant.py#1",
+              "rag_assistant.py#0",
+              "rag_assistant.py#2",
+              "prompts.py#2",
+              "query.py#0"
+            ],
+            "top1": "rag_assistant.py#1",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          "R-cont": {
+            "order": [
+              "rag_assistant.py#0",
+              "prompts.py#2",
+              "query.py#0",
+              "rag_assistant.py#1",
+              "rag_assistant.py#2"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 2,
+            "reciprocal_rank": 0.5
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "hurt"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "hurt"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "continuity",
+        "top1_signals": {
+          "D": {
+            "chunk": "rag_assistant.py#0",
+            "matches_expected": false,
+            "distance_score": 0.752,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          },
+          "R": {
+            "chunk": "rag_assistant.py#1",
+            "matches_expected": false,
+            "distance_score": 0.7039,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.3
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q08",
+        "query": "What is the system prompt for the assistant?",
+        "expected_source": "prompts.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "prompts.py#0",
+              "query.py#2",
+              "llm.py#0",
+              "notes.md#9",
+              "prompts.py#2"
+            ],
+            "top1": "prompts.py#0",
+            "top1_source": "prompts.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "prompts.py#0",
+              "llm.py#0",
+              "notes.md#9",
+              "prompts.py#2",
+              "query.py#2"
+            ],
+            "top1": "prompts.py#0",
+            "top1_source": "prompts.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "prompts.py#0",
+              "query.py#2",
+              "llm.py#0",
+              "notes.md#9",
+              "prompts.py#2"
+            ],
+            "top1": "prompts.py#0",
+            "top1_source": "prompts.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "prompts.py#0",
+              "llm.py#0",
+              "notes.md#9",
+              "prompts.py#2",
+              "query.py#2"
+            ],
+            "top1": "prompts.py#0",
+            "top1_source": "prompts.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "prompts.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7187,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "prompts.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7187,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q09",
+        "query": "What chat and embedding models are configured?",
+        "expected_source": "config.py",
+        "expected_file_type": "py",
+        "rankable": false,
+        "arms": {
+          "D": {
+            "order": [
+              "llm.py#0",
+              "prompts.py#3",
+              "query.py#2",
+              "notes.md#3",
+              "embedding.py#0"
+            ],
+            "top1": "llm.py#0",
+            "top1_source": "llm.py",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R": {
+            "order": [
+              "llm.py#0",
+              "notes.md#3",
+              "embedding.py#0",
+              "prompts.py#3",
+              "query.py#2"
+            ],
+            "top1": "llm.py#0",
+            "top1_source": "llm.py",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R-size": {
+            "order": [
+              "llm.py#0",
+              "prompts.py#3",
+              "query.py#2",
+              "notes.md#3",
+              "embedding.py#0"
+            ],
+            "top1": "llm.py#0",
+            "top1_source": "llm.py",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R-cont": {
+            "order": [
+              "llm.py#0",
+              "notes.md#3",
+              "embedding.py#0",
+              "prompts.py#3",
+              "query.py#2"
+            ],
+            "top1": "llm.py#0",
+            "top1_source": "llm.py",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "llm.py#0",
+            "matches_expected": false,
+            "distance_score": 0.7387,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "llm.py#0",
+            "matches_expected": false,
+            "distance_score": 0.7387,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q10",
+        "query": "What is the default number of chunks retrieved per query?",
+        "expected_source": "config.py",
+        "expected_file_type": "py",
+        "rankable": false,
+        "arms": {
+          "D": {
+            "order": [
+              "chunking_v2.md#13",
+              "query.py#1",
+              "chunking.py#1",
+              "chunking_v1_eval_report.md#13",
+              "chroma_store.py#1"
+            ],
+            "top1": "chunking_v2.md#13",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R": {
+            "order": [
+              "chunking_v2.md#13",
+              "query.py#1",
+              "chunking.py#1",
+              "chunking_v1_eval_report.md#13",
+              "chroma_store.py#1"
+            ],
+            "top1": "chunking_v2.md#13",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R-size": {
+            "order": [
+              "chunking_v2.md#13",
+              "query.py#1",
+              "chunking.py#1",
+              "chunking_v1_eval_report.md#13",
+              "chroma_store.py#1"
+            ],
+            "top1": "chunking_v2.md#13",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R-cont": {
+            "order": [
+              "chunking_v2.md#13",
+              "query.py#1",
+              "chunking.py#1",
+              "chunking_v1_eval_report.md#13",
+              "chroma_store.py#1"
+            ],
+            "top1": "chunking_v2.md#13",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "chunking_v2.md#13",
+            "matches_expected": false,
+            "distance_score": 0.7594,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "chunking_v2.md#13",
+            "matches_expected": false,
+            "distance_score": 0.7594,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q11",
+        "query": "How does the reranker compute its final score?",
+        "expected_source": "reranker.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "search.py#2",
+              "reranker.py#5",
+              "reranker.py#0",
+              "reranker.py#4",
+              "reranker.py#3"
+            ],
+            "top1": "search.py#2",
+            "top1_source": "search.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 2,
+            "reciprocal_rank": 0.5
+          },
+          "R": {
+            "order": [
+              "reranker.py#4",
+              "reranker.py#5",
+              "reranker.py#3",
+              "reranker.py#0",
+              "search.py#2"
+            ],
+            "top1": "reranker.py#4",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "reranker.py#4",
+              "reranker.py#5",
+              "reranker.py#3",
+              "search.py#2",
+              "reranker.py#0"
+            ],
+            "top1": "reranker.py#4",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "reranker.py#5",
+              "reranker.py#0",
+              "reranker.py#4",
+              "reranker.py#3",
+              "search.py#2"
+            ],
+            "top1": "reranker.py#5",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "helped",
+            "rr": "helped"
+          },
+          "R-size": {
+            "acc1": "helped",
+            "rr": "helped"
+          },
+          "R-cont": {
+            "acc1": "helped",
+            "rr": "helped"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "combined",
+        "top1_signals": {
+          "D": {
+            "chunk": "search.py#2",
+            "matches_expected": false,
+            "distance_score": 0.7923,
+            "size_bonus": -0.1,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "reranker.py#4",
+            "matches_expected": true,
+            "distance_score": 0.7407,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.3
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q12",
+        "query": "What is the continuity bonus and when does it apply?",
+        "expected_source": "reranker.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "reranker.py#2",
+              "reranker.py#4",
+              "reranker.py#1",
+              "reranker.py#3",
+              "notes.md#8"
+            ],
+            "top1": "reranker.py#2",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "reranker.py#2",
+              "reranker.py#3",
+              "reranker.py#4",
+              "reranker.py#1",
+              "notes.md#8"
+            ],
+            "top1": "reranker.py#2",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "reranker.py#2",
+              "reranker.py#3",
+              "reranker.py#4",
+              "reranker.py#1",
+              "notes.md#8"
+            ],
+            "top1": "reranker.py#2",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "reranker.py#2",
+              "reranker.py#4",
+              "reranker.py#1",
+              "reranker.py#3",
+              "notes.md#8"
+            ],
+            "top1": "reranker.py#2",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "reranker.py#2",
+            "matches_expected": true,
+            "distance_score": 0.7658,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.3
+          },
+          "R": {
+            "chunk": "reranker.py#2",
+            "matches_expected": true,
+            "distance_score": 0.7658,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.3
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q13",
+        "query": "How are cosine distances converted to similarity scores?",
+        "expected_source": "helpers.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "helpers.py#0",
+              "reranker.py#5",
+              "helpers.py#1",
+              "reranker.py#1",
+              "notes.md#7"
+            ],
+            "top1": "helpers.py#0",
+            "top1_source": "helpers.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "helpers.py#0",
+              "helpers.py#1",
+              "reranker.py#5",
+              "reranker.py#1",
+              "notes.md#7"
+            ],
+            "top1": "helpers.py#0",
+            "top1_source": "helpers.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "helpers.py#0",
+              "helpers.py#1",
+              "reranker.py#5",
+              "reranker.py#1",
+              "notes.md#7"
+            ],
+            "top1": "helpers.py#0",
+            "top1_source": "helpers.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "helpers.py#0",
+              "reranker.py#5",
+              "reranker.py#1",
+              "notes.md#7",
+              "helpers.py#1"
+            ],
+            "top1": "helpers.py#0",
+            "top1_source": "helpers.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "helpers.py#0",
+            "matches_expected": true,
+            "distance_score": 0.8106,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          },
+          "R": {
+            "chunk": "helpers.py#0",
+            "matches_expected": true,
+            "distance_score": 0.8106,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q14",
+        "query": "What file formats does the document loader support?",
+        "expected_source": "loader.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "loader.py#1",
+              "loader.py#0",
+              "chunking_v2.md#14",
+              "chroma_store.py#1",
+              "chroma_store.py#0"
+            ],
+            "top1": "loader.py#1",
+            "top1_source": "loader.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "loader.py#0",
+              "chroma_store.py#1",
+              "chroma_store.py#0",
+              "loader.py#1",
+              "chunking_v2.md#14"
+            ],
+            "top1": "loader.py#0",
+            "top1_source": "loader.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "loader.py#1",
+              "loader.py#0",
+              "chroma_store.py#1",
+              "chroma_store.py#0",
+              "chunking_v2.md#14"
+            ],
+            "top1": "loader.py#1",
+            "top1_source": "loader.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "loader.py#0",
+              "chunking_v2.md#14",
+              "chroma_store.py#1",
+              "chroma_store.py#0",
+              "loader.py#1"
+            ],
+            "top1": "loader.py#0",
+            "top1_source": "loader.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "size_penalty",
+        "top1_signals": {
+          "D": {
+            "chunk": "loader.py#1",
+            "matches_expected": true,
+            "distance_score": 0.7319,
+            "size_bonus": -0.1,
+            "continuity_bonus": 0.15
+          },
+          "R": {
+            "chunk": "loader.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7102,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q15",
+        "query": "How does the RAG pipeline work end to end?",
+        "expected_source": "rag_assistant.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "rag_assistant.py#0",
+              "query.py#0",
+              "notes.md#3",
+              "chunking_v1_eval_report.md#4",
+              "rag_assistant.py#1"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "rag_assistant.py#0",
+              "rag_assistant.py#1",
+              "query.py#0",
+              "notes.md#3",
+              "chunking_v1_eval_report.md#4"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "rag_assistant.py#0",
+              "rag_assistant.py#1",
+              "query.py#0",
+              "notes.md#3",
+              "chunking_v1_eval_report.md#4"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "rag_assistant.py#0",
+              "query.py#0",
+              "notes.md#3",
+              "chunking_v1_eval_report.md#4",
+              "rag_assistant.py#1"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "rag_assistant.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7587,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          },
+          "R": {
+            "chunk": "rag_assistant.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7587,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q16",
+        "query": "What are the MVP success criteria?",
+        "expected_source": "project_mvp.md",
+        "expected_file_type": "md",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "project_mvp.md#3",
+              "project_mvp.md#0",
+              "notes.md#8",
+              "project_mvp.md#2",
+              "chunking_v2.md#11"
+            ],
+            "top1": "project_mvp.md#3",
+            "top1_source": "project_mvp.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "project_mvp.md#3",
+              "project_mvp.md#2",
+              "project_mvp.md#0",
+              "notes.md#8",
+              "chunking_v2.md#11"
+            ],
+            "top1": "project_mvp.md#3",
+            "top1_source": "project_mvp.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "project_mvp.md#3",
+              "project_mvp.md#2",
+              "project_mvp.md#0",
+              "notes.md#8",
+              "chunking_v2.md#11"
+            ],
+            "top1": "project_mvp.md#3",
+            "top1_source": "project_mvp.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "project_mvp.md#3",
+              "project_mvp.md#0",
+              "notes.md#8",
+              "project_mvp.md#2",
+              "chunking_v2.md#11"
+            ],
+            "top1": "project_mvp.md#3",
+            "top1_source": "project_mvp.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "project_mvp.md#3",
+            "matches_expected": true,
+            "distance_score": 0.7509,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          },
+          "R": {
+            "chunk": "project_mvp.md#3",
+            "matches_expected": true,
+            "distance_score": 0.7509,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q17",
+        "query": "What features are postponed after the MVP?",
+        "expected_source": "project_mvp.md",
+        "expected_file_type": "md",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "project_mvp.md#2",
+              "notes.md#8",
+              "notes.md#2",
+              "project_mvp.md#0",
+              "project_mvp.md#3"
+            ],
+            "top1": "project_mvp.md#2",
+            "top1_source": "project_mvp.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "project_mvp.md#2",
+              "project_mvp.md#3",
+              "notes.md#8",
+              "notes.md#2",
+              "project_mvp.md#0"
+            ],
+            "top1": "project_mvp.md#2",
+            "top1_source": "project_mvp.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "project_mvp.md#2",
+              "project_mvp.md#3",
+              "notes.md#8",
+              "notes.md#2",
+              "project_mvp.md#0"
+            ],
+            "top1": "project_mvp.md#2",
+            "top1_source": "project_mvp.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "project_mvp.md#2",
+              "notes.md#8",
+              "notes.md#2",
+              "project_mvp.md#0",
+              "project_mvp.md#3"
+            ],
+            "top1": "project_mvp.md#2",
+            "top1_source": "project_mvp.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "project_mvp.md#2",
+            "matches_expected": true,
+            "distance_score": 0.7219,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          },
+          "R": {
+            "chunk": "project_mvp.md#2",
+            "matches_expected": true,
+            "distance_score": 0.7219,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q18",
+        "query": "What metadata does each chunk include?",
+        "expected_source": "chunking.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "chroma_store.py#1",
+              "chunking_v2.md#10",
+              "chunking.py#1",
+              "chunking_v2.md#13",
+              "chunking.py#0"
+            ],
+            "top1": "chroma_store.py#1",
+            "top1_source": "chroma_store.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 3,
+            "reciprocal_rank": 0.3333
+          },
+          "R": {
+            "order": [
+              "chunking.py#1",
+              "chunking.py#0",
+              "chroma_store.py#1",
+              "chunking_v2.md#10",
+              "chunking_v2.md#13"
+            ],
+            "top1": "chunking.py#1",
+            "top1_source": "chunking.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "chunking.py#1",
+              "chunking.py#0",
+              "chroma_store.py#1",
+              "chunking_v2.md#10",
+              "chunking_v2.md#13"
+            ],
+            "top1": "chunking.py#1",
+            "top1_source": "chunking.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "chroma_store.py#1",
+              "chunking_v2.md#10",
+              "chunking.py#1",
+              "chunking_v2.md#13",
+              "chunking.py#0"
+            ],
+            "top1": "chroma_store.py#1",
+            "top1_source": "chroma_store.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 3,
+            "reciprocal_rank": 0.3333
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "helped",
+            "rr": "helped"
+          },
+          "R-size": {
+            "acc1": "helped",
+            "rr": "helped"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "continuity",
+        "top1_signals": {
+          "D": {
+            "chunk": "chroma_store.py#1",
+            "matches_expected": false,
+            "distance_score": 0.7889,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "chunking.py#1",
+            "matches_expected": true,
+            "distance_score": 0.7684,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q19",
+        "query": "How does semantic search query ChromaDB?",
+        "expected_source": "search.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "search.py#0",
+              "notes.md#4",
+              "notes.md#7",
+              "reranker.py#0",
+              "chroma_store.py#0"
+            ],
+            "top1": "search.py#0",
+            "top1_source": "search.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "search.py#0",
+              "notes.md#4",
+              "notes.md#7",
+              "reranker.py#0",
+              "chroma_store.py#0"
+            ],
+            "top1": "search.py#0",
+            "top1_source": "search.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "search.py#0",
+              "notes.md#4",
+              "notes.md#7",
+              "reranker.py#0",
+              "chroma_store.py#0"
+            ],
+            "top1": "search.py#0",
+            "top1_source": "search.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "search.py#0",
+              "notes.md#4",
+              "notes.md#7",
+              "reranker.py#0",
+              "chroma_store.py#0"
+            ],
+            "top1": "search.py#0",
+            "top1_source": "search.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "search.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7844,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "search.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7844,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q20",
+        "query": "How does the query pipeline wire retrieval to generation?",
+        "expected_source": "query.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "query.py#0",
+              "rag_assistant.py#0",
+              "rag_assistant.py#1",
+              "project_mvp.md#1",
+              "notes.md#6"
+            ],
+            "top1": "query.py#0",
+            "top1_source": "query.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "rag_assistant.py#0",
+              "rag_assistant.py#1",
+              "query.py#0",
+              "project_mvp.md#1",
+              "notes.md#6"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 3,
+            "reciprocal_rank": 0.3333
+          },
+          "R-size": {
+            "order": [
+              "rag_assistant.py#0",
+              "rag_assistant.py#1",
+              "query.py#0",
+              "project_mvp.md#1",
+              "notes.md#6"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 3,
+            "reciprocal_rank": 0.3333
+          },
+          "R-cont": {
+            "order": [
+              "query.py#0",
+              "rag_assistant.py#0",
+              "rag_assistant.py#1",
+              "project_mvp.md#1",
+              "notes.md#6"
+            ],
+            "top1": "query.py#0",
+            "top1_source": "query.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "hurt",
+            "rr": "hurt"
+          },
+          "R-size": {
+            "acc1": "hurt",
+            "rr": "hurt"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "continuity",
+        "top1_signals": {
+          "D": {
+            "chunk": "query.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7522,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "rag_assistant.py#0",
+            "matches_expected": false,
+            "distance_score": 0.6908,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      }
+    ],
+    "v2": [
+      {
+        "id": "q01",
+        "query": "What is chunking?",
+        "expected_source": "chunking_v1.md",
+        "expected_file_type": "md",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "chunking.py#0",
+              "chunking_v1.md#0",
+              "chunking.py#1",
+              "chunking_v1_eval_report.md#9",
+              "reranker.py#2"
+            ],
+            "top1": "chunking.py#0",
+            "top1_source": "chunking.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 2,
+            "reciprocal_rank": 0.5
+          },
+          "R": {
+            "order": [
+              "chunking.py#0",
+              "chunking.py#1",
+              "chunking_v1.md#0",
+              "chunking_v1_eval_report.md#9",
+              "reranker.py#2"
+            ],
+            "top1": "chunking.py#0",
+            "top1_source": "chunking.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 3,
+            "reciprocal_rank": 0.3333
+          },
+          "R-size": {
+            "order": [
+              "chunking.py#0",
+              "chunking.py#1",
+              "chunking_v1.md#0",
+              "chunking_v1_eval_report.md#9",
+              "reranker.py#2"
+            ],
+            "top1": "chunking.py#0",
+            "top1_source": "chunking.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 3,
+            "reciprocal_rank": 0.3333
+          },
+          "R-cont": {
+            "order": [
+              "chunking.py#0",
+              "chunking_v1.md#0",
+              "chunking_v1_eval_report.md#9",
+              "reranker.py#2",
+              "chunking.py#1"
+            ],
+            "top1": "chunking.py#0",
+            "top1_source": "chunking.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 2,
+            "reciprocal_rank": 0.5
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "hurt"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "hurt"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "chunking.py#0",
+            "matches_expected": false,
+            "distance_score": 0.7698,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          },
+          "R": {
+            "chunk": "chunking.py#0",
+            "matches_expected": false,
+            "distance_score": 0.7698,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q02",
+        "query": "What improvements are planned for ChunkerV2?",
+        "expected_source": "chunking_v2.md",
+        "expected_file_type": "md",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "chunking_v2.md#12",
+              "chunking_v2.md#10",
+              "chunking_v2.md#0",
+              "chunking_v2.md#14",
+              "chunking_v2.md#11"
+            ],
+            "top1": "chunking_v2.md#12",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "chunking_v2.md#11",
+              "chunking_v2.md#12",
+              "chunking_v2.md#10",
+              "chunking_v2.md#0",
+              "chunking_v2.md#14"
+            ],
+            "top1": "chunking_v2.md#11",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "chunking_v2.md#11",
+              "chunking_v2.md#12",
+              "chunking_v2.md#10",
+              "chunking_v2.md#0",
+              "chunking_v2.md#14"
+            ],
+            "top1": "chunking_v2.md#11",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "chunking_v2.md#12",
+              "chunking_v2.md#10",
+              "chunking_v2.md#0",
+              "chunking_v2.md#14",
+              "chunking_v2.md#11"
+            ],
+            "top1": "chunking_v2.md#12",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "continuity",
+        "top1_signals": {
+          "D": {
+            "chunk": "chunking_v2.md#12",
+            "matches_expected": true,
+            "distance_score": 0.7761,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          },
+          "R": {
+            "chunk": "chunking_v2.md#11",
+            "matches_expected": true,
+            "distance_score": 0.7512,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.3
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q03",
+        "query": "What went wrong with chunk boundaries in the evaluation?",
+        "expected_source": "chunking_v1_eval_report.md",
+        "expected_file_type": "md",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "chunking_v2.md#2",
+              "chunking_v1_eval_report.md#11",
+              "chunking_v2.md#9",
+              "chunking_v1_eval_report.md#9",
+              "chunking_v1_eval_report.md#10"
+            ],
+            "top1": "chunking_v2.md#2",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": false,
+            "first_relevant_rank": 2,
+            "reciprocal_rank": 0.5
+          },
+          "R": {
+            "order": [
+              "chunking_v1_eval_report.md#10",
+              "chunking_v1_eval_report.md#11",
+              "chunking_v1_eval_report.md#9",
+              "chunking_v2.md#2",
+              "chunking_v2.md#9"
+            ],
+            "top1": "chunking_v1_eval_report.md#10",
+            "top1_source": "chunking_v1_eval_report.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "chunking_v1_eval_report.md#10",
+              "chunking_v1_eval_report.md#11",
+              "chunking_v1_eval_report.md#9",
+              "chunking_v2.md#2",
+              "chunking_v2.md#9"
+            ],
+            "top1": "chunking_v1_eval_report.md#10",
+            "top1_source": "chunking_v1_eval_report.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "chunking_v2.md#2",
+              "chunking_v1_eval_report.md#11",
+              "chunking_v2.md#9",
+              "chunking_v1_eval_report.md#9",
+              "chunking_v1_eval_report.md#10"
+            ],
+            "top1": "chunking_v2.md#2",
+            "top1_source": "chunking_v2.md",
+            "correct_at_1": false,
+            "first_relevant_rank": 2,
+            "reciprocal_rank": 0.5
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "helped",
+            "rr": "helped"
+          },
+          "R-size": {
+            "acc1": "helped",
+            "rr": "helped"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "continuity",
+        "top1_signals": {
+          "D": {
+            "chunk": "chunking_v2.md#2",
+            "matches_expected": false,
+            "distance_score": 0.8015,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "chunking_v1_eval_report.md#10",
+            "matches_expected": true,
+            "distance_score": 0.7816,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.3
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q04",
+        "query": "What are embeddings and how are they generated?",
+        "expected_source": "embedding.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "embedding.py#0",
+              "notes.md#3",
+              "search.py#0",
+              "chroma_store.py#0",
+              "notes.md#4"
+            ],
+            "top1": "embedding.py#0",
+            "top1_source": "embedding.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "notes.md#3",
+              "notes.md#4",
+              "embedding.py#0",
+              "search.py#0",
+              "chroma_store.py#0"
+            ],
+            "top1": "notes.md#3",
+            "top1_source": "notes.md",
+            "correct_at_1": false,
+            "first_relevant_rank": 3,
+            "reciprocal_rank": 0.3333
+          },
+          "R-size": {
+            "order": [
+              "notes.md#3",
+              "notes.md#4",
+              "embedding.py#0",
+              "search.py#0",
+              "chroma_store.py#0"
+            ],
+            "top1": "notes.md#3",
+            "top1_source": "notes.md",
+            "correct_at_1": false,
+            "first_relevant_rank": 3,
+            "reciprocal_rank": 0.3333
+          },
+          "R-cont": {
+            "order": [
+              "embedding.py#0",
+              "notes.md#3",
+              "search.py#0",
+              "chroma_store.py#0",
+              "notes.md#4"
+            ],
+            "top1": "embedding.py#0",
+            "top1_source": "embedding.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "hurt",
+            "rr": "hurt"
+          },
+          "R-size": {
+            "acc1": "hurt",
+            "rr": "hurt"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "continuity",
+        "top1_signals": {
+          "D": {
+            "chunk": "embedding.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7568,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "notes.md#3",
+            "matches_expected": false,
+            "distance_score": 0.7397,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q05",
+        "query": "How do I store chunks in ChromaDB?",
+        "expected_source": "chroma_store.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "chroma_store.py#0",
+              "search.py#0",
+              "chunking_v1_eval_report.md#2",
+              "chunking_v2.md#14",
+              "chunking_v2.md#2"
+            ],
+            "top1": "chroma_store.py#0",
+            "top1_source": "chroma_store.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "chroma_store.py#0",
+              "search.py#0",
+              "chunking_v1_eval_report.md#2",
+              "chunking_v2.md#14",
+              "chunking_v2.md#2"
+            ],
+            "top1": "chroma_store.py#0",
+            "top1_source": "chroma_store.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "chroma_store.py#0",
+              "search.py#0",
+              "chunking_v1_eval_report.md#2",
+              "chunking_v2.md#14",
+              "chunking_v2.md#2"
+            ],
+            "top1": "chroma_store.py#0",
+            "top1_source": "chroma_store.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "chroma_store.py#0",
+              "search.py#0",
+              "chunking_v1_eval_report.md#2",
+              "chunking_v2.md#14",
+              "chunking_v2.md#2"
+            ],
+            "top1": "chroma_store.py#0",
+            "top1_source": "chroma_store.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "chroma_store.py#0",
+            "matches_expected": true,
+            "distance_score": 0.8068,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "chroma_store.py#0",
+            "matches_expected": true,
+            "distance_score": 0.8068,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q06",
+        "query": "What distance metric does the vector store use?",
+        "expected_source": "chroma_store.py",
+        "expected_file_type": "py",
+        "rankable": false,
+        "arms": {
+          "D": {
+            "order": [
+              "notes.md#6",
+              "notes.md#4",
+              "reranker.py#1",
+              "helpers.py#0",
+              "notes.md#3"
+            ],
+            "top1": "notes.md#6",
+            "top1_source": "notes.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R": {
+            "order": [
+              "notes.md#4",
+              "notes.md#3",
+              "notes.md#6",
+              "reranker.py#1",
+              "helpers.py#0"
+            ],
+            "top1": "notes.md#4",
+            "top1_source": "notes.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R-size": {
+            "order": [
+              "notes.md#4",
+              "notes.md#3",
+              "notes.md#6",
+              "reranker.py#1",
+              "helpers.py#0"
+            ],
+            "top1": "notes.md#4",
+            "top1_source": "notes.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R-cont": {
+            "order": [
+              "notes.md#6",
+              "notes.md#4",
+              "reranker.py#1",
+              "helpers.py#0",
+              "notes.md#3"
+            ],
+            "top1": "notes.md#6",
+            "top1_source": "notes.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "continuity",
+        "top1_signals": {
+          "D": {
+            "chunk": "notes.md#6",
+            "matches_expected": false,
+            "distance_score": 0.7452,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "notes.md#4",
+            "matches_expected": false,
+            "distance_score": 0.7411,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q07",
+        "query": "How is the RAG prompt assembled?",
+        "expected_source": "prompts.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "rag_assistant.py#0",
+              "query.py#0",
+              "rag_assistant.py#1",
+              "chunking_v1_eval_report.md#4",
+              "prompts.py#1"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 5,
+            "reciprocal_rank": 0.2
+          },
+          "R": {
+            "order": [
+              "rag_assistant.py#0",
+              "rag_assistant.py#1",
+              "query.py#0",
+              "chunking_v1_eval_report.md#4",
+              "prompts.py#1"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 5,
+            "reciprocal_rank": 0.2
+          },
+          "R-size": {
+            "order": [
+              "rag_assistant.py#0",
+              "rag_assistant.py#1",
+              "query.py#0",
+              "chunking_v1_eval_report.md#4",
+              "prompts.py#1"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 5,
+            "reciprocal_rank": 0.2
+          },
+          "R-cont": {
+            "order": [
+              "rag_assistant.py#0",
+              "query.py#0",
+              "rag_assistant.py#1",
+              "chunking_v1_eval_report.md#4",
+              "prompts.py#1"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 5,
+            "reciprocal_rank": 0.2
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "rag_assistant.py#0",
+            "matches_expected": false,
+            "distance_score": 0.7499,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          },
+          "R": {
+            "chunk": "rag_assistant.py#0",
+            "matches_expected": false,
+            "distance_score": 0.7499,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q08",
+        "query": "What is the system prompt for the assistant?",
+        "expected_source": "prompts.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "prompts.py#0",
+              "rag_assistant.py#1",
+              "llm.py#0",
+              "notes.md#7",
+              "prompts.py#2"
+            ],
+            "top1": "prompts.py#0",
+            "top1_source": "prompts.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "prompts.py#0",
+              "rag_assistant.py#1",
+              "llm.py#0",
+              "notes.md#7",
+              "prompts.py#2"
+            ],
+            "top1": "prompts.py#0",
+            "top1_source": "prompts.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "prompts.py#0",
+              "rag_assistant.py#1",
+              "llm.py#0",
+              "notes.md#7",
+              "prompts.py#2"
+            ],
+            "top1": "prompts.py#0",
+            "top1_source": "prompts.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "prompts.py#0",
+              "rag_assistant.py#1",
+              "llm.py#0",
+              "notes.md#7",
+              "prompts.py#2"
+            ],
+            "top1": "prompts.py#0",
+            "top1_source": "prompts.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "prompts.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7046,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "prompts.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7046,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q09",
+        "query": "What chat and embedding models are configured?",
+        "expected_source": "config.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "llm.py#0",
+              "embedding.py#0",
+              "prompts.py#2",
+              "config.py#0",
+              "notes.md#3"
+            ],
+            "top1": "llm.py#0",
+            "top1_source": "llm.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          "R": {
+            "order": [
+              "llm.py#0",
+              "embedding.py#0",
+              "prompts.py#2",
+              "config.py#0",
+              "notes.md#3"
+            ],
+            "top1": "llm.py#0",
+            "top1_source": "llm.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          "R-size": {
+            "order": [
+              "llm.py#0",
+              "embedding.py#0",
+              "prompts.py#2",
+              "config.py#0",
+              "notes.md#3"
+            ],
+            "top1": "llm.py#0",
+            "top1_source": "llm.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          "R-cont": {
+            "order": [
+              "llm.py#0",
+              "embedding.py#0",
+              "prompts.py#2",
+              "config.py#0",
+              "notes.md#3"
+            ],
+            "top1": "llm.py#0",
+            "top1_source": "llm.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 4,
+            "reciprocal_rank": 0.25
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "llm.py#0",
+            "matches_expected": false,
+            "distance_score": 0.7387,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "llm.py#0",
+            "matches_expected": false,
+            "distance_score": 0.7387,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q10",
+        "query": "What is the default number of chunks retrieved per query?",
+        "expected_source": "config.py",
+        "expected_file_type": "py",
+        "rankable": false,
+        "arms": {
+          "D": {
+            "order": [
+              "chunking_v1_eval_report.md#4",
+              "chunking_v1_eval_report.md#2",
+              "chunking_v1_eval_report.md#11",
+              "chunking_v2.md#11",
+              "chunking_v1_eval_report.md#7"
+            ],
+            "top1": "chunking_v1_eval_report.md#4",
+            "top1_source": "chunking_v1_eval_report.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R": {
+            "order": [
+              "chunking_v1_eval_report.md#4",
+              "chunking_v1_eval_report.md#2",
+              "chunking_v1_eval_report.md#11",
+              "chunking_v2.md#11",
+              "chunking_v1_eval_report.md#7"
+            ],
+            "top1": "chunking_v1_eval_report.md#4",
+            "top1_source": "chunking_v1_eval_report.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R-size": {
+            "order": [
+              "chunking_v1_eval_report.md#4",
+              "chunking_v1_eval_report.md#2",
+              "chunking_v1_eval_report.md#11",
+              "chunking_v2.md#11",
+              "chunking_v1_eval_report.md#7"
+            ],
+            "top1": "chunking_v1_eval_report.md#4",
+            "top1_source": "chunking_v1_eval_report.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          },
+          "R-cont": {
+            "order": [
+              "chunking_v1_eval_report.md#4",
+              "chunking_v1_eval_report.md#2",
+              "chunking_v1_eval_report.md#11",
+              "chunking_v2.md#11",
+              "chunking_v1_eval_report.md#7"
+            ],
+            "top1": "chunking_v1_eval_report.md#4",
+            "top1_source": "chunking_v1_eval_report.md",
+            "correct_at_1": false,
+            "first_relevant_rank": null,
+            "reciprocal_rank": 0.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "chunking_v1_eval_report.md#4",
+            "matches_expected": false,
+            "distance_score": 0.7778,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "chunking_v1_eval_report.md#4",
+            "matches_expected": false,
+            "distance_score": 0.7778,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q11",
+        "query": "How does the reranker compute its final score?",
+        "expected_source": "reranker.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "reranker.py#4",
+              "reranker.py#0",
+              "reranker.py#3",
+              "reranker.py#2",
+              "search.py#1"
+            ],
+            "top1": "reranker.py#4",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "reranker.py#3",
+              "reranker.py#4",
+              "reranker.py#2",
+              "reranker.py#0",
+              "search.py#1"
+            ],
+            "top1": "reranker.py#3",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "reranker.py#3",
+              "reranker.py#4",
+              "reranker.py#2",
+              "reranker.py#0",
+              "search.py#1"
+            ],
+            "top1": "reranker.py#3",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "reranker.py#4",
+              "reranker.py#0",
+              "reranker.py#3",
+              "reranker.py#2",
+              "search.py#1"
+            ],
+            "top1": "reranker.py#4",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "continuity",
+        "top1_signals": {
+          "D": {
+            "chunk": "reranker.py#4",
+            "matches_expected": true,
+            "distance_score": 0.7784,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          },
+          "R": {
+            "chunk": "reranker.py#3",
+            "matches_expected": true,
+            "distance_score": 0.7382,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.3
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q12",
+        "query": "What is the continuity bonus and when does it apply?",
+        "expected_source": "reranker.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "reranker.py#1",
+              "chunking_v2.md#8",
+              "chunking_v2.md#12",
+              "notes.md#7",
+              "reranker.py#2"
+            ],
+            "top1": "reranker.py#1",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "reranker.py#1",
+              "reranker.py#2",
+              "chunking_v2.md#8",
+              "chunking_v2.md#12",
+              "notes.md#7"
+            ],
+            "top1": "reranker.py#1",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "reranker.py#1",
+              "reranker.py#2",
+              "chunking_v2.md#8",
+              "chunking_v2.md#12",
+              "notes.md#7"
+            ],
+            "top1": "reranker.py#1",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "reranker.py#1",
+              "chunking_v2.md#8",
+              "chunking_v2.md#12",
+              "notes.md#7",
+              "reranker.py#2"
+            ],
+            "top1": "reranker.py#1",
+            "top1_source": "reranker.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "reranker.py#1",
+            "matches_expected": true,
+            "distance_score": 0.7313,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          },
+          "R": {
+            "chunk": "reranker.py#1",
+            "matches_expected": true,
+            "distance_score": 0.7313,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q13",
+        "query": "How are cosine distances converted to similarity scores?",
+        "expected_source": "helpers.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "helpers.py#0",
+              "reranker.py#1",
+              "reranker.py#4",
+              "notes.md#6",
+              "notes.md#4"
+            ],
+            "top1": "helpers.py#0",
+            "top1_source": "helpers.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "helpers.py#0",
+              "reranker.py#1",
+              "reranker.py#4",
+              "notes.md#6",
+              "notes.md#4"
+            ],
+            "top1": "helpers.py#0",
+            "top1_source": "helpers.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "helpers.py#0",
+              "reranker.py#1",
+              "reranker.py#4",
+              "notes.md#6",
+              "notes.md#4"
+            ],
+            "top1": "helpers.py#0",
+            "top1_source": "helpers.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "helpers.py#0",
+              "reranker.py#1",
+              "reranker.py#4",
+              "notes.md#6",
+              "notes.md#4"
+            ],
+            "top1": "helpers.py#0",
+            "top1_source": "helpers.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "helpers.py#0",
+            "matches_expected": true,
+            "distance_score": 0.8095,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "helpers.py#0",
+            "matches_expected": true,
+            "distance_score": 0.8095,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q14",
+        "query": "What file formats does the document loader support?",
+        "expected_source": "loader.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "loader.py#0",
+              "chunking_v2.md#8",
+              "chunking_v2.md#13",
+              "chroma_store.py#0",
+              "chunking_v1_eval_report.md#2"
+            ],
+            "top1": "loader.py#0",
+            "top1_source": "loader.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "loader.py#0",
+              "chunking_v2.md#8",
+              "chunking_v2.md#13",
+              "chroma_store.py#0",
+              "chunking_v1_eval_report.md#2"
+            ],
+            "top1": "loader.py#0",
+            "top1_source": "loader.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "loader.py#0",
+              "chunking_v2.md#8",
+              "chunking_v2.md#13",
+              "chroma_store.py#0",
+              "chunking_v1_eval_report.md#2"
+            ],
+            "top1": "loader.py#0",
+            "top1_source": "loader.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "loader.py#0",
+              "chunking_v2.md#8",
+              "chunking_v2.md#13",
+              "chroma_store.py#0",
+              "chunking_v1_eval_report.md#2"
+            ],
+            "top1": "loader.py#0",
+            "top1_source": "loader.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "loader.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7183,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "loader.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7183,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q15",
+        "query": "How does the RAG pipeline work end to end?",
+        "expected_source": "rag_assistant.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "rag_assistant.py#0",
+              "query.py#0",
+              "chunking_v1_eval_report.md#4",
+              "rag_assistant.py#1",
+              "notes.md#3"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "rag_assistant.py#0",
+              "rag_assistant.py#1",
+              "query.py#0",
+              "chunking_v1_eval_report.md#4",
+              "notes.md#3"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "rag_assistant.py#0",
+              "rag_assistant.py#1",
+              "query.py#0",
+              "chunking_v1_eval_report.md#4",
+              "notes.md#3"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "rag_assistant.py#0",
+              "query.py#0",
+              "chunking_v1_eval_report.md#4",
+              "rag_assistant.py#1",
+              "notes.md#3"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "rag_assistant.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7595,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          },
+          "R": {
+            "chunk": "rag_assistant.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7595,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q16",
+        "query": "What are the MVP success criteria?",
+        "expected_source": "project_mvp.md",
+        "expected_file_type": "md",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "project_mvp.md#0",
+              "project_mvp.md#2",
+              "notes.md#7",
+              "notes.md#9",
+              "notes.md#8"
+            ],
+            "top1": "project_mvp.md#0",
+            "top1_source": "project_mvp.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "notes.md#8",
+              "notes.md#7",
+              "notes.md#9",
+              "project_mvp.md#0",
+              "project_mvp.md#2"
+            ],
+            "top1": "notes.md#8",
+            "top1_source": "notes.md",
+            "correct_at_1": false,
+            "first_relevant_rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          "R-size": {
+            "order": [
+              "notes.md#8",
+              "notes.md#7",
+              "notes.md#9",
+              "project_mvp.md#0",
+              "project_mvp.md#2"
+            ],
+            "top1": "notes.md#8",
+            "top1_source": "notes.md",
+            "correct_at_1": false,
+            "first_relevant_rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          "R-cont": {
+            "order": [
+              "project_mvp.md#0",
+              "project_mvp.md#2",
+              "notes.md#7",
+              "notes.md#9",
+              "notes.md#8"
+            ],
+            "top1": "project_mvp.md#0",
+            "top1_source": "project_mvp.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "hurt",
+            "rr": "hurt"
+          },
+          "R-size": {
+            "acc1": "hurt",
+            "rr": "hurt"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "continuity",
+        "top1_signals": {
+          "D": {
+            "chunk": "project_mvp.md#0",
+            "matches_expected": true,
+            "distance_score": 0.7229,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "notes.md#8",
+            "matches_expected": false,
+            "distance_score": 0.6722,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.3
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q17",
+        "query": "What features are postponed after the MVP?",
+        "expected_source": "project_mvp.md",
+        "expected_file_type": "md",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "project_mvp.md#0",
+              "notes.md#2",
+              "notes.md#1",
+              "chunking_v2.md#12",
+              "notes.md#7"
+            ],
+            "top1": "project_mvp.md#0",
+            "top1_source": "project_mvp.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "notes.md#2",
+              "notes.md#1",
+              "project_mvp.md#0",
+              "chunking_v2.md#12",
+              "notes.md#7"
+            ],
+            "top1": "notes.md#2",
+            "top1_source": "notes.md",
+            "correct_at_1": false,
+            "first_relevant_rank": 3,
+            "reciprocal_rank": 0.3333
+          },
+          "R-size": {
+            "order": [
+              "notes.md#2",
+              "notes.md#1",
+              "project_mvp.md#0",
+              "chunking_v2.md#12",
+              "notes.md#7"
+            ],
+            "top1": "notes.md#2",
+            "top1_source": "notes.md",
+            "correct_at_1": false,
+            "first_relevant_rank": 3,
+            "reciprocal_rank": 0.3333
+          },
+          "R-cont": {
+            "order": [
+              "project_mvp.md#0",
+              "notes.md#2",
+              "notes.md#1",
+              "chunking_v2.md#12",
+              "notes.md#7"
+            ],
+            "top1": "project_mvp.md#0",
+            "top1_source": "project_mvp.md",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "hurt",
+            "rr": "hurt"
+          },
+          "R-size": {
+            "acc1": "hurt",
+            "rr": "hurt"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "continuity",
+        "top1_signals": {
+          "D": {
+            "chunk": "project_mvp.md#0",
+            "matches_expected": true,
+            "distance_score": 0.682,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "notes.md#2",
+            "matches_expected": false,
+            "distance_score": 0.6796,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q18",
+        "query": "What metadata does each chunk include?",
+        "expected_source": "chunking.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "chunking.py#1",
+              "chroma_store.py#1",
+              "prompts.py#1",
+              "chunking_v2.md#8",
+              "chunking_v2.md#11"
+            ],
+            "top1": "chunking.py#1",
+            "top1_source": "chunking.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "prompts.py#1",
+              "chunking_v2.md#8",
+              "chunking_v2.md#11",
+              "chunking.py#1",
+              "chroma_store.py#1"
+            ],
+            "top1": "prompts.py#1",
+            "top1_source": "prompts.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 4,
+            "reciprocal_rank": 0.25
+          },
+          "R-size": {
+            "order": [
+              "chunking.py#1",
+              "chroma_store.py#1",
+              "prompts.py#1",
+              "chunking_v2.md#8",
+              "chunking_v2.md#11"
+            ],
+            "top1": "chunking.py#1",
+            "top1_source": "chunking.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "prompts.py#1",
+              "chunking_v2.md#8",
+              "chunking_v2.md#11",
+              "chunking.py#1",
+              "chroma_store.py#1"
+            ],
+            "top1": "prompts.py#1",
+            "top1_source": "prompts.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 4,
+            "reciprocal_rank": 0.25
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "hurt",
+            "rr": "hurt"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "hurt",
+            "rr": "hurt"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "size_penalty",
+        "top1_signals": {
+          "D": {
+            "chunk": "chunking.py#1",
+            "matches_expected": true,
+            "distance_score": 0.7685,
+            "size_bonus": -0.1,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "prompts.py#1",
+            "matches_expected": false,
+            "distance_score": 0.7641,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q19",
+        "query": "How does semantic search query ChromaDB?",
+        "expected_source": "search.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "search.py#0",
+              "notes.md#3",
+              "chroma_store.py#0",
+              "reranker.py#0",
+              "prompts.py#2"
+            ],
+            "top1": "search.py#0",
+            "top1_source": "search.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "search.py#0",
+              "notes.md#3",
+              "chroma_store.py#0",
+              "reranker.py#0",
+              "prompts.py#2"
+            ],
+            "top1": "search.py#0",
+            "top1_source": "search.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-size": {
+            "order": [
+              "search.py#0",
+              "notes.md#3",
+              "chroma_store.py#0",
+              "reranker.py#0",
+              "prompts.py#2"
+            ],
+            "top1": "search.py#0",
+            "top1_source": "search.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R-cont": {
+            "order": [
+              "search.py#0",
+              "notes.md#3",
+              "chroma_store.py#0",
+              "reranker.py#0",
+              "prompts.py#2"
+            ],
+            "top1": "search.py#0",
+            "top1_source": "search.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-size": {
+            "acc1": "tied",
+            "rr": "tied"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": false,
+        "top1_change_signal": null,
+        "top1_signals": {
+          "D": {
+            "chunk": "search.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7837,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "search.py#0",
+            "matches_expected": true,
+            "distance_score": 0.7837,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      },
+      {
+        "id": "q20",
+        "query": "How does the query pipeline wire retrieval to generation?",
+        "expected_source": "query.py",
+        "expected_file_type": "py",
+        "rankable": true,
+        "arms": {
+          "D": {
+            "order": [
+              "query.py#0",
+              "rag_assistant.py#0",
+              "project_mvp.md#1",
+              "chunking_v1_eval_report.md#5",
+              "rag_assistant.py#1"
+            ],
+            "top1": "query.py#0",
+            "top1_source": "query.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          },
+          "R": {
+            "order": [
+              "rag_assistant.py#0",
+              "rag_assistant.py#1",
+              "query.py#0",
+              "project_mvp.md#1",
+              "chunking_v1_eval_report.md#5"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 3,
+            "reciprocal_rank": 0.3333
+          },
+          "R-size": {
+            "order": [
+              "rag_assistant.py#0",
+              "rag_assistant.py#1",
+              "query.py#0",
+              "project_mvp.md#1",
+              "chunking_v1_eval_report.md#5"
+            ],
+            "top1": "rag_assistant.py#0",
+            "top1_source": "rag_assistant.py",
+            "correct_at_1": false,
+            "first_relevant_rank": 3,
+            "reciprocal_rank": 0.3333
+          },
+          "R-cont": {
+            "order": [
+              "query.py#0",
+              "rag_assistant.py#0",
+              "project_mvp.md#1",
+              "chunking_v1_eval_report.md#5",
+              "rag_assistant.py#1"
+            ],
+            "top1": "query.py#0",
+            "top1_source": "query.py",
+            "correct_at_1": true,
+            "first_relevant_rank": 1,
+            "reciprocal_rank": 1.0
+          }
+        },
+        "vs_D": {
+          "R": {
+            "acc1": "hurt",
+            "rr": "hurt"
+          },
+          "R-size": {
+            "acc1": "hurt",
+            "rr": "hurt"
+          },
+          "R-cont": {
+            "acc1": "tied",
+            "rr": "tied"
+          }
+        },
+        "top1_changed_by_R": true,
+        "top1_change_signal": "continuity",
+        "top1_signals": {
+          "D": {
+            "chunk": "query.py#0",
+            "matches_expected": true,
+            "distance_score": 0.755,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.0
+          },
+          "R": {
+            "chunk": "rag_assistant.py#0",
+            "matches_expected": false,
+            "distance_score": 0.6925,
+            "size_bonus": 0.0,
+            "continuity_bonus": 0.15
+          }
+        },
+        "distance_ties": [],
+        "tie_sensitive": false
+      }
+    ]
+  }
+}
