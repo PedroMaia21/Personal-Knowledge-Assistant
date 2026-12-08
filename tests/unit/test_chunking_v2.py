@@ -1,25 +1,31 @@
+import re
+
 import pytest
 
 from src.config.config_chunking import (
     CHUNKER_V2_SOFT_LIMIT,
     CHUNKER_V2_HARD_LIMIT,
+    CHUNKER_V2_SECTION_BREAK_LEVEL,
 )
 from src.ingestion.chunking import (
     ChunkerV1,
     ChunkerV2,
     _segment,
     CODE_BLOCK,
+    HEADING,
     LIST,
     PROSE,
     TABLE,
 )
 
 
-def make_chunker(soft: int, hard: int) -> ChunkerV2:
+def make_chunker(soft: int, hard: int, section_break_level: int = None) -> ChunkerV2:
     """Small limits keep test inputs readable; production uses the config values."""
     chunker = ChunkerV2()
     chunker.soft_limit = soft
     chunker.hard_limit = hard
+    if section_break_level is not None:
+        chunker.section_break_level = section_break_level
     return chunker
 
 
@@ -197,7 +203,7 @@ def test_plain_prose_with_production_limits():
 
 
 def kinds(text):
-    return [block.kind for block in _segment(text)]
+    return [block.kind for block in _segment(text, headings=True)]
 
 
 def part_texts(text):
@@ -361,7 +367,7 @@ def test_nested_list_stays_with_parent_item():
 
 
 def test_heading_after_list_ends_the_list():
-    assert kinds("- item\n# Heading") == [LIST, PROSE]
+    assert kinds("- item\n# Heading") == [LIST, HEADING]
 
 
 def test_oversized_list_splits_between_items():
@@ -509,7 +515,7 @@ Final prose."""
 
 
 def test_mixed_document_segmentation():
-    assert kinds(MIXED_MARKDOWN) == [PROSE, PROSE, CODE_BLOCK, PROSE, LIST, TABLE, PROSE]
+    assert kinds(MIXED_MARKDOWN) == [HEADING, PROSE, CODE_BLOCK, PROSE, LIST, TABLE, PROSE]
 
 
 def test_mixed_document_fits_in_one_chunk_with_production_limits():
@@ -517,11 +523,11 @@ def test_mixed_document_fits_in_one_chunk_with_production_limits():
 
 
 def test_mixed_document_with_small_limits_keeps_structures_intact():
-    chunks = make_chunker(soft=40, hard=120).chunk_document(MIXED_MARKDOWN)
+    chunks = make_chunker(soft=40, hard=120).chunk_document(MIXED_MARKDOWN, source="doc.md")
     assert_valid(chunks, MIXED_MARKDOWN, hard=120)
     assert texts(chunks) == [
-        "# Introduction",
-        "Normal prose. It has two sentences.",
+        # The heading is attached to its body, not stranded on its own.
+        "# Introduction\n\nNormal prose. It has two sentences.",
         "```python\ndef example():\n    return 42\n```",
         "Some additional prose.",
         "- First item\n- Second item",
@@ -671,3 +677,260 @@ def test_mixed_document_with_oversized_items_keeps_structures_intact(soft, hard)
     list_block = FALLBACK_MARKDOWN.split("\n\n| Name")[0].split("Steps:\n")[1]
     list_lines = {line.strip() for line in list_block.split("\n") if line.strip()}
     assert list_lines <= set(stripped_lines(chunks))
+
+# ══ Headings (Task 8) ═══════════════════════════════════════
+#
+# The production default is section_break_level 0: no heading forces a new
+# chunk. Tests that exercise forced H1–H3 section breaks set level 3 explicitly.
+
+def level3_chunker() -> ChunkerV2:
+    """Production size limits with forced H1–H3 section breaks."""
+    return make_chunker(CHUNKER_V2_SOFT_LIMIT, CHUNKER_V2_HARD_LIMIT, section_break_level=3)
+
+
+def test_section_break_level_default_comes_from_config():
+    assert ChunkerV2().section_break_level == CHUNKER_V2_SECTION_BREAK_LEVEL == 0
+
+
+# ── Recognition ─────────────────────────────────────────────
+
+@pytest.mark.parametrize("line", [
+    "# H1", "## H2", "### H3", "#### H4", "##### H5", "###### H6",
+    "#", "##\tTab separated", "   ### Three-space indent",
+])
+def test_atx_headings_are_recognised(line):
+    assert kinds(line) == [HEADING]
+
+
+@pytest.mark.parametrize("text", [
+    "#hashtag",
+    "####### Seven markers",
+    "    # Four-space indent",
+    "Setext title\n============",
+    "Setext title\n------------",
+])
+def test_invalid_headings_are_not_recognised(text):
+    assert HEADING not in kinds(text)
+
+
+def test_heading_inside_code_block_is_code():
+    text = "```\n# comment\n## another\n```"
+    assert kinds(text) == [CODE_BLOCK]
+    assert texts(make_chunker(soft=10, hard=40).chunk_document(text, source="doc.md")) == [text]
+
+
+def test_crlf_headings():
+    text = "# Title\r\n\r\nBody.\r\n## Next\r\nMore."
+    assert kinds(text) == [HEADING, PROSE, HEADING, PROSE]
+    assert [text[s:e] for s, e in (b.span for b in _segment(text, headings=True))][0] == "# Title"
+    assert texts(level3_chunker().chunk_document(text, source="doc.md")) == ["# Title\r\n\r\nBody.", "## Next\r\nMore."]
+
+
+def test_heading_interrupts_paragraph():
+    text = "Para line.\n## Section\nBody."
+    assert kinds(text) == [PROSE, HEADING, PROSE]
+    assert texts(level3_chunker().chunk_document(text, source="doc.md")) == ["Para line.", "## Section\nBody."]
+
+
+# ── Attachment ──────────────────────────────────────────────
+
+def test_heading_after_list_is_not_absorbed_into_list():
+    # Previously the heading line was joined onto the list as one unit.
+    text = "- a\n- b\n## Heading\nBody after list."
+    chunks = make_chunker(soft=20, hard=40, section_break_level=0).chunk_document(text, source="doc.md")
+    assert texts(chunks) == ["- a\n- b", "## Heading\nBody after list."]
+
+
+def test_heading_is_not_stranded_when_previous_section_fills_chunk():
+    # H4 forces no break; previously the chunk ended on "#### Next".
+    text = "First paragraph text here.\n\n#### Next\n\nBody of the next section."
+    chunks = make_chunker(soft=40, hard=60).chunk_document(text, source="doc.md")
+    assert texts(chunks) == ["First paragraph text here.", "#### Next\n\nBody of the next section."]
+
+
+def test_consecutive_headings_chain_and_attach_to_body():
+    text = "Intro text.\n\n# A\n\n## B\n\nBody text."
+    expected = ["Intro text.", "# A\n\n## B\n\nBody text."]
+    assert texts(level3_chunker().chunk_document(text, source="doc.md")) == expected
+    # Kept together even when the chain alone exceeds the soft limit.
+    assert texts(make_chunker(soft=5, hard=40, section_break_level=0).chunk_document(text, source="doc.md")) == expected
+
+
+def test_chain_starting_below_break_level_breaks_at_its_start():
+    text = "Intro.\n\n#### Minor\n## Major\nBody."
+    assert texts(level3_chunker().chunk_document(text, source="doc.md")) == ["Intro.", "#### Minor\n## Major\nBody."]
+
+
+def test_oversized_section_keeps_heading_with_first_sentences():
+    body = " ".join(f"Sentence {i} here." for i in range(10))
+    text = "## H\n\n" + body
+    chunks = make_chunker(soft=40, hard=60).chunk_document(text, source="doc.md")
+    assert_valid(chunks, text, hard=60)
+    assert texts(chunks)[:2] == ["## H\n\nSentence 0 here. Sentence 1 here.", "Sentence 2 here. Sentence 3 here."]
+
+
+def test_oversized_code_section_keeps_heading_with_first_code_group():
+    code = "```\n" + "\n".join(f"line_{i} = {i}" for i in range(30)) + "\n```"
+    text = "### Code\n\n" + code
+    chunks = make_chunker(soft=60, hard=100).chunk_document(text, source="doc.md")
+    assert_valid(chunks, text, hard=100)
+    assert texts(chunks)[0].startswith("### Code\n\n```\nline_0 = 0")
+
+
+def test_heading_is_left_alone_only_when_first_body_unit_cannot_fit_with_it():
+    # Documented limitation: heading + first hard-cut piece would exceed hard.
+    text = "## H\n\n" + "x" * 70
+    chunks = make_chunker(soft=40, hard=60).chunk_document(text, source="doc.md")
+    assert texts(chunks) == ["## H", "x" * 60, "x" * 10]
+
+
+# ── Section breaks ──────────────────────────────────────────
+
+def test_h1_to_h3_start_new_chunks():
+    text = "Intro.\n\n# A\nOne.\n\n## B\nTwo.\n\n### C\nThree."
+    assert texts(level3_chunker().chunk_document(text, source="doc.md")) == [
+        "Intro.", "# A\nOne.", "## B\nTwo.", "### C\nThree.",
+    ]
+
+
+def test_h4_to_h6_do_not_force_new_chunks():
+    text = "Intro.\n\n#### D\nFour.\n\n##### E\nFive.\n\n###### F\nSix."
+    assert texts(ChunkerV2().chunk_document(text, source="doc.md")) == [text]
+
+
+SECTIONS = "\n\n".join(f"{'#' * n} Heading {n}\nBody {n}." for n in range(1, 7))
+
+
+@pytest.mark.parametrize("level", range(0, 7))
+def test_section_break_level_is_configurable(level):
+    chunks = texts(make_chunker(soft=1200, hard=2000, section_break_level=level).chunk_document(SECTIONS, source="doc.md"))
+    # Sections H1..H(level-1) stand alone; H(level) starts the last chunk,
+    # which takes every deeper section. 0 disables breaks entirely.
+    assert len(chunks) == max(level, 1)
+    assert all(chunk.startswith("#") for chunk in chunks)
+    assert non_whitespace("".join(chunks)) == non_whitespace(SECTIONS)
+
+
+# ── Documents without headings ──────────────────────────────
+
+NO_HEADINGS = (
+    "Intro paragraph. It sets the scene for the steps.\nSteps:\n- First step\n"
+    "- Second step with more words\n\n```python\nx = 1\n```\nClosing remark after code.\n\n"
+    "| k | v |\n|---|---|\n| a | 1 |\n\n"
+    + " ".join(f"Sentence {i} ends here." for i in range(8))
+)
+
+
+@pytest.mark.parametrize("level", [0, 3, 6])
+def test_document_without_headings_is_unchanged(level):
+    # Expected output captured from the implementation before heading support.
+    chunks = make_chunker(soft=60, hard=90, section_break_level=level).chunk_document(NO_HEADINGS, source="doc.md")
+    assert texts(chunks) == [
+        "Intro paragraph. It sets the scene for the steps.\nSteps:",
+        "- First step\n- Second step with more words",
+        "```python\nx = 1\n```\nClosing remark after code.",
+        "| k | v |\n|---|---|\n| a | 1 |\n\nSentence 0 ends here.",
+        "Sentence 1 ends here. Sentence 2 ends here.",
+        "Sentence 3 ends here. Sentence 4 ends here.",
+        "Sentence 5 ends here. Sentence 6 ends here.",
+        "Sentence 7 ends here.",
+    ]
+
+
+# ── Invariants on a large document with headings ───────────
+
+HEADED_MARKDOWN = "\n\n".join([
+    "# Guide",
+    "Opening paragraph. It introduces the guide.",
+    "## Setup",
+    "Setup overview text.",  # body, so LARGE_MARKDOWN's own heading is not chained
+    LARGE_MARKDOWN,
+    "### Steps",
+    FALLBACK_MARKDOWN,
+    "#### Detail",
+    "Short detail text.",
+    "## Reference\n" + TABLE_TEXT,
+    "##### Deep note\nA note.\n###### Deeper\n" + CODE,
+])
+
+HEADED_LINES = [line for line in HEADED_MARKDOWN.split("\n") if re.match(r"#{1,6} ", line)]
+
+
+@pytest.mark.parametrize("soft, hard, level", [(60, 100, None), (200, 300, 3), (1200, 2000, 3)])
+def test_headed_document_invariants(soft, hard, level):
+    chunks = texts(make_chunker(soft, hard, level).chunk_document(HEADED_MARKDOWN, source="doc.md"))
+    assert_valid([{"text": c} for c in chunks], HEADED_MARKDOWN, hard=hard)
+    # No chunk ends on a heading line.
+    assert not any(c.rsplit("\n", 1)[-1] in HEADED_LINES for c in chunks)
+    # Every H1–H3 heading (none is chained to another heading here) starts a chunk.
+    starts = {c.split("\n", 1)[0] for c in chunks}
+    assert all(line in starts for line in HEADED_LINES if re.match(r"#{1,3} ", line))
+
+
+# ── Source format: headings are Markdown-only ──────────────
+
+@pytest.mark.parametrize("source, markdown, is_heading", [
+    ("doc.md", None, True),
+    ("NOTES.MD", None, True),
+    ("data/raw/notes.md", None, True),
+    ("data\\raw\\notes.md", None, True),
+    ("config.py", None, False),
+    ("notes.txt", None, False),
+    ("unknown", None, False),      # the default source: no format known
+    ("", None, False),
+    ("config.py", True, True),     # an explicit format wins over the source
+    ("doc.md", False, False),
+])
+def test_headings_are_recognised_only_in_markdown(source, markdown, is_heading):
+    text = "Intro.\n\n# Section\nBody."
+    # A recognised heading is observed through the H1 section break.
+    chunker = level3_chunker() if is_heading else ChunkerV2()
+    chunks = texts(chunker.chunk_document(text, source=source, markdown=markdown))
+    assert chunks == (["Intro.", "# Section\nBody."] if is_heading else [text])
+
+
+# Modelled on the top-level section comments in data/raw/prompts.py (also
+# config.py and reranker.py), which were read as H1 headings when heading
+# detection applied to every file.
+_RULE = "─"
+PY_CONSTANTS = f"# {_RULE * 2} Constants {_RULE * 30}"
+PY_FORMATTING = f"# {_RULE * 2} Context Formatting {_RULE * 21}"
+PY_BUILDER = f"# {_RULE * 2} Prompt Builder {_RULE * 25}"
+PY_DOCSTRING = '"""\nprompts.py — Prompt construction for PKA-AI.\n"""'
+PY_HEADERS = 'CONTEXT_HEADER = "Context:"\nQUESTION_HEADER = "Question:"'
+PY_FORMAT_FN = 'def format_context(chunks):\n    return "\\n\\n".join(chunks)'
+PY_BUILD_FN = 'def build_prompt(question, context):\n    return f"{context}\\n\\n{question}"'
+PY_SOURCE = "\n\n".join([
+    PY_DOCSTRING, PY_CONSTANTS, PY_HEADERS, PY_FORMATTING, PY_FORMAT_FN, PY_BUILDER, PY_BUILD_FN,
+]) + "\n"
+
+
+def test_python_top_level_comments_are_not_headings():
+    # Regression: as Markdown, each comment would force a section break.
+    assert texts(ChunkerV2().chunk_document(PY_SOURCE, source="prompts.py")) == [PY_SOURCE.strip()]
+    assert len(level3_chunker().chunk_document(PY_SOURCE, source="prompts.md")) == 4
+
+
+def test_python_file_keeps_previous_chunk_boundaries():
+    # Expected output captured from the implementation before heading support:
+    # a comment stays with the content before it, as an ordinary paragraph.
+    chunks = make_chunker(soft=120, hard=200).chunk_document(PY_SOURCE, source="prompts.py")
+    assert texts(chunks) == [
+        PY_DOCSTRING + "\n\n" + PY_CONSTANTS,
+        PY_HEADERS + "\n\n" + PY_FORMATTING,
+        PY_FORMAT_FN + "\n\n" + PY_BUILDER,
+        PY_BUILD_FN,
+    ]
+
+
+@pytest.mark.parametrize("soft, hard", [(60, 100), (200, 300), (1200, 2000)])
+def test_non_markdown_output_ignores_headings_and_section_level(soft, hard):
+    # A non-Markdown document is chunked as before heading support: no
+    # heading block is formed and the section-break level has no effect.
+    assert HEADING not in [b.kind for b in _segment(HEADED_MARKDOWN)]
+    outputs = {
+        tuple(texts(make_chunker(soft, hard, level).chunk_document(HEADED_MARKDOWN, source="doc.txt")))
+        for level in (0, 3, 6)
+    }
+    (chunks,) = outputs
+    assert_valid([{"text": c} for c in chunks], HEADED_MARKDOWN, hard=hard)

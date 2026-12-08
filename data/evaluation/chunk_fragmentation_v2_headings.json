@@ -1,0 +1,924 @@
+{
+  "timestamp": "2026-12-08T19:21:14+00:00",
+  "method": "In-memory chunking of data/raw with ChunkerV2 at HEAD (pre-heading) and the working tree (Markdown-only headings, section_break_level=3); production limits; source='data/raw/<name>'. Retrieval links use a full in-memory cosine ranking (nomic-embed-text via Ollama, no ChromaDB) that reproduces the stored ChromaDB top-5 order for all 40 query/run pairs.",
+  "summary": {
+    "all": {
+      "pre": {
+        "chunks": 66,
+        "under_200": 0,
+        "median": 1075.0,
+        "min": 263,
+        "max": 1198,
+        "mean": 1008.6,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 2,
+          "500-999": 18,
+          "1000-1499": 46,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 125,
+        "under_200": 27,
+        "median": 480,
+        "min": 38,
+        "max": 1196,
+        "mean": 531.6,
+        "distribution": {
+          "0-199": 27,
+          "200-499": 37,
+          "500-999": 40,
+          "1000-1499": 21,
+          "1500-2000": 0
+        }
+      }
+    },
+    "markdown": {
+      "pre": {
+        "chunks": 41,
+        "under_200": 0,
+        "median": 1111,
+        "min": 263,
+        "max": 1198,
+        "mean": 1033.9,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 1,
+          "500-999": 10,
+          "1000-1499": 30,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 100,
+        "under_200": 27,
+        "median": 391.0,
+        "min": 38,
+        "max": 1182,
+        "mean": 422.7,
+        "distribution": {
+          "0-199": 27,
+          "200-499": 36,
+          "500-999": 32,
+          "1000-1499": 5,
+          "1500-2000": 0
+        }
+      }
+    },
+    "non_markdown": {
+      "pre": {
+        "chunks": 25,
+        "under_200": 0,
+        "median": 1036,
+        "min": 400,
+        "max": 1196,
+        "mean": 967.2,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 1,
+          "500-999": 8,
+          "1000-1499": 16,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 25,
+        "under_200": 0,
+        "median": 1036,
+        "min": 400,
+        "max": 1196,
+        "mean": 967.2,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 1,
+          "500-999": 8,
+          "1000-1499": 16,
+          "1500-2000": 0
+        }
+      }
+    }
+  },
+  "per_file": {
+    "chroma_store.py": {
+      "pre": {
+        "chunks": 2,
+        "under_200": 0,
+        "median": 765.5,
+        "min": 509,
+        "max": 1022,
+        "mean": 765.5,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 1,
+          "1000-1499": 1,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 2,
+        "under_200": 0,
+        "median": 765.5,
+        "min": 509,
+        "max": 1022,
+        "mean": 765.5,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 1,
+          "1000-1499": 1,
+          "1500-2000": 0
+        }
+      }
+    },
+    "chunking.py": {
+      "pre": {
+        "chunks": 2,
+        "under_200": 0,
+        "median": 798.0,
+        "min": 400,
+        "max": 1196,
+        "mean": 798,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 1,
+          "500-999": 0,
+          "1000-1499": 1,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 2,
+        "under_200": 0,
+        "median": 798.0,
+        "min": 400,
+        "max": 1196,
+        "mean": 798,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 1,
+          "500-999": 0,
+          "1000-1499": 1,
+          "1500-2000": 0
+        }
+      }
+    },
+    "chunking_v1.md": {
+      "pre": {
+        "chunks": 1,
+        "under_200": 0,
+        "median": 1173,
+        "min": 1173,
+        "max": 1173,
+        "mean": 1173,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 0,
+          "1000-1499": 1,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 6,
+        "under_200": 5,
+        "median": 136.5,
+        "min": 48,
+        "max": 543,
+        "mean": 193.8,
+        "distribution": {
+          "0-199": 5,
+          "200-499": 0,
+          "500-999": 1,
+          "1000-1499": 0,
+          "1500-2000": 0
+        }
+      }
+    },
+    "chunking_v1_eval_report.md": {
+      "pre": {
+        "chunks": 12,
+        "under_200": 0,
+        "median": 1104.5,
+        "min": 615,
+        "max": 1198,
+        "mean": 1036.8,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 4,
+          "1000-1499": 8,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 18,
+        "under_200": 0,
+        "median": 676.5,
+        "min": 266,
+        "max": 1182,
+        "mean": 690.6,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 5,
+          "500-999": 10,
+          "1000-1499": 3,
+          "1500-2000": 0
+        }
+      }
+    },
+    "chunking_v2.md": {
+      "pre": {
+        "chunks": 15,
+        "under_200": 0,
+        "median": 1086,
+        "min": 594,
+        "max": 1184,
+        "mean": 1004.9,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 6,
+          "1000-1499": 9,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 34,
+        "under_200": 4,
+        "median": 391.0,
+        "min": 133,
+        "max": 1099,
+        "mean": 442.2,
+        "distribution": {
+          "0-199": 4,
+          "200-499": 18,
+          "500-999": 11,
+          "1000-1499": 1,
+          "1500-2000": 0
+        }
+      }
+    },
+    "config.py": {
+      "pre": {
+        "chunks": 1,
+        "under_200": 0,
+        "median": 840,
+        "min": 840,
+        "max": 840,
+        "mean": 840,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 1,
+          "1000-1499": 0,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 1,
+        "under_200": 0,
+        "median": 840,
+        "min": 840,
+        "max": 840,
+        "mean": 840,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 1,
+          "1000-1499": 0,
+          "1500-2000": 0
+        }
+      }
+    },
+    "embedding.py": {
+      "pre": {
+        "chunks": 1,
+        "under_200": 0,
+        "median": 944,
+        "min": 944,
+        "max": 944,
+        "mean": 944,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 1,
+          "1000-1499": 0,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 1,
+        "under_200": 0,
+        "median": 944,
+        "min": 944,
+        "max": 944,
+        "mean": 944,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 1,
+          "1000-1499": 0,
+          "1500-2000": 0
+        }
+      }
+    },
+    "helpers.py": {
+      "pre": {
+        "chunks": 1,
+        "under_200": 0,
+        "median": 1019,
+        "min": 1019,
+        "max": 1019,
+        "mean": 1019,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 0,
+          "1000-1499": 1,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 1,
+        "under_200": 0,
+        "median": 1019,
+        "min": 1019,
+        "max": 1019,
+        "mean": 1019,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 0,
+          "1000-1499": 1,
+          "1500-2000": 0
+        }
+      }
+    },
+    "llm.py": {
+      "pre": {
+        "chunks": 1,
+        "under_200": 0,
+        "median": 652,
+        "min": 652,
+        "max": 652,
+        "mean": 652,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 1,
+          "1000-1499": 0,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 1,
+        "under_200": 0,
+        "median": 652,
+        "min": 652,
+        "max": 652,
+        "mean": 652,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 1,
+          "1000-1499": 0,
+          "1500-2000": 0
+        }
+      }
+    },
+    "loader.py": {
+      "pre": {
+        "chunks": 1,
+        "under_200": 0,
+        "median": 1099,
+        "min": 1099,
+        "max": 1099,
+        "mean": 1099,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 0,
+          "1000-1499": 1,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 1,
+        "under_200": 0,
+        "median": 1099,
+        "min": 1099,
+        "max": 1099,
+        "mean": 1099,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 0,
+          "1000-1499": 1,
+          "1500-2000": 0
+        }
+      }
+    },
+    "notes.md": {
+      "pre": {
+        "chunks": 10,
+        "under_200": 0,
+        "median": 1081.5,
+        "min": 263,
+        "max": 1196,
+        "mean": 1025.8,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 1,
+          "500-999": 0,
+          "1000-1499": 9,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 20,
+        "under_200": 1,
+        "median": 513.0,
+        "min": 38,
+        "max": 1040,
+        "mean": 511.9,
+        "distribution": {
+          "0-199": 1,
+          "200-499": 8,
+          "500-999": 10,
+          "1000-1499": 1,
+          "1500-2000": 0
+        }
+      }
+    },
+    "project_mvp.md": {
+      "pre": {
+        "chunks": 3,
+        "under_200": 0,
+        "median": 1175,
+        "min": 1070,
+        "max": 1196,
+        "mean": 1147,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 0,
+          "1000-1499": 3,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 22,
+        "under_200": 17,
+        "median": 124.5,
+        "min": 60,
+        "max": 339,
+        "mean": 154.7,
+        "distribution": {
+          "0-199": 17,
+          "200-499": 5,
+          "500-999": 0,
+          "1000-1499": 0,
+          "1500-2000": 0
+        }
+      }
+    },
+    "prompts.py": {
+      "pre": {
+        "chunks": 3,
+        "under_200": 0,
+        "median": 1145,
+        "min": 672,
+        "max": 1181,
+        "mean": 999.3,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 1,
+          "1000-1499": 2,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 3,
+        "under_200": 0,
+        "median": 1145,
+        "min": 672,
+        "max": 1181,
+        "mean": 999.3,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 1,
+          "1000-1499": 2,
+          "1500-2000": 0
+        }
+      }
+    },
+    "query.py": {
+      "pre": {
+        "chunks": 2,
+        "under_200": 0,
+        "median": 1038.5,
+        "min": 1007,
+        "max": 1070,
+        "mean": 1038.5,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 0,
+          "1000-1499": 2,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 2,
+        "under_200": 0,
+        "median": 1038.5,
+        "min": 1007,
+        "max": 1070,
+        "mean": 1038.5,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 0,
+          "1000-1499": 2,
+          "1500-2000": 0
+        }
+      }
+    },
+    "rag_assistant.py": {
+      "pre": {
+        "chunks": 3,
+        "under_200": 0,
+        "median": 1108,
+        "min": 960,
+        "max": 1161,
+        "mean": 1076.3,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 1,
+          "1000-1499": 2,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 3,
+        "under_200": 0,
+        "median": 1108,
+        "min": 960,
+        "max": 1161,
+        "mean": 1076.3,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 1,
+          "1000-1499": 2,
+          "1500-2000": 0
+        }
+      }
+    },
+    "reranker.py": {
+      "pre": {
+        "chunks": 6,
+        "under_200": 0,
+        "median": 1041.0,
+        "min": 624,
+        "max": 1182,
+        "mean": 1002.5,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 2,
+          "1000-1499": 4,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 6,
+        "under_200": 0,
+        "median": 1041.0,
+        "min": 624,
+        "max": 1182,
+        "mean": 1002.5,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 2,
+          "1000-1499": 4,
+          "1500-2000": 0
+        }
+      }
+    },
+    "search.py": {
+      "pre": {
+        "chunks": 2,
+        "under_200": 0,
+        "median": 1090.0,
+        "min": 1050,
+        "max": 1130,
+        "mean": 1090,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 0,
+          "1000-1499": 2,
+          "1500-2000": 0
+        }
+      },
+      "now": {
+        "chunks": 2,
+        "under_200": 0,
+        "median": 1090.0,
+        "min": 1050,
+        "max": 1130,
+        "mean": 1090,
+        "distribution": {
+          "0-199": 0,
+          "200-499": 0,
+          "500-999": 0,
+          "1000-1499": 2,
+          "1500-2000": 0
+        }
+      }
+    }
+  },
+  "most_fragmented": [
+    {
+      "file": "project_mvp.md",
+      "pre": 3,
+      "now": 22,
+      "ratio": 7.33
+    },
+    {
+      "file": "chunking_v1.md",
+      "pre": 1,
+      "now": 6,
+      "ratio": 6.0
+    },
+    {
+      "file": "chunking_v2.md",
+      "pre": 15,
+      "now": 34,
+      "ratio": 2.27
+    },
+    {
+      "file": "notes.md",
+      "pre": 10,
+      "now": 20,
+      "ratio": 2.0
+    },
+    {
+      "file": "chunking_v1_eval_report.md",
+      "pre": 12,
+      "now": 18,
+      "ratio": 1.5
+    }
+  ],
+  "short_chunks_in_top5": [
+    {
+      "query": "q01",
+      "rank": 1,
+      "chunk": "project_mvp.md#3",
+      "len": 82,
+      "is_expected_source": false,
+      "head": "### Chunking\n\nMust:\n\n- Split documents into chunks\n- Preserve source m"
+    },
+    {
+      "query": "q01",
+      "rank": 3,
+      "chunk": "chunking_v1.md#0",
+      "len": 48,
+      "is_expected_source": true,
+      "head": "# Chunker V1\n\n**Status:** Baseline (frozen)\n\n---"
+    },
+    {
+      "query": "q04",
+      "rank": 1,
+      "chunk": "project_mvp.md#4",
+      "len": 109,
+      "is_expected_source": false,
+      "head": "### Embedding Generation\n\nMust:\n\n- Generate embeddings for chunks\n- Ge"
+    },
+    {
+      "query": "q04",
+      "rank": 4,
+      "chunk": "project_mvp.md#5",
+      "len": 80,
+      "is_expected_source": false,
+      "head": "### Vector Storage\n\nMust:\n\n- Store embeddings\n- Retrieve nearest neigh"
+    },
+    {
+      "query": "q05",
+      "rank": 4,
+      "chunk": "project_mvp.md#3",
+      "len": 82,
+      "is_expected_source": false,
+      "head": "### Chunking\n\nMust:\n\n- Split documents into chunks\n- Preserve source m"
+    },
+    {
+      "query": "q05",
+      "rank": 5,
+      "chunk": "project_mvp.md#5",
+      "len": 80,
+      "is_expected_source": false,
+      "head": "### Vector Storage\n\nMust:\n\n- Store embeddings\n- Retrieve nearest neigh"
+    },
+    {
+      "query": "q06",
+      "rank": 1,
+      "chunk": "project_mvp.md#5",
+      "len": 80,
+      "is_expected_source": false,
+      "head": "### Vector Storage\n\nMust:\n\n- Store embeddings\n- Retrieve nearest neigh"
+    },
+    {
+      "query": "q09",
+      "rank": 1,
+      "chunk": "project_mvp.md#4",
+      "len": 109,
+      "is_expected_source": false,
+      "head": "### Embedding Generation\n\nMust:\n\n- Generate embeddings for chunks\n- Ge"
+    },
+    {
+      "query": "q10",
+      "rank": 3,
+      "chunk": "project_mvp.md#6",
+      "len": 93,
+      "is_expected_source": false,
+      "head": "### Retrieval\n\nMust:\n\n- Return top-k relevant chunks\n- Return distance"
+    },
+    {
+      "query": "q12",
+      "rank": 3,
+      "chunk": "chunking_v2.md#14",
+      "len": 163,
+      "is_expected_source": false,
+      "head": "## Chunk Size Philosophy\n\nExact token/character counts are intentional"
+    },
+    {
+      "query": "q13",
+      "rank": 5,
+      "chunk": "project_mvp.md#6",
+      "len": 93,
+      "is_expected_source": false,
+      "head": "### Retrieval\n\nMust:\n\n- Return top-k relevant chunks\n- Return distance"
+    },
+    {
+      "query": "q14",
+      "rank": 2,
+      "chunk": "project_mvp.md#2",
+      "len": 155,
+      "is_expected_source": false,
+      "head": "## Mandatory Features (MVP Scope)\n\n### Document Ingestion\n\nMust be abl"
+    },
+    {
+      "query": "q14",
+      "rank": 5,
+      "chunk": "project_mvp.md#3",
+      "len": 82,
+      "is_expected_source": false,
+      "head": "### Chunking\n\nMust:\n\n- Split documents into chunks\n- Preserve source m"
+    },
+    {
+      "query": "q16",
+      "rank": 3,
+      "chunk": "chunking_v1.md#3",
+      "len": 127,
+      "is_expected_source": false,
+      "head": "## Purpose\n\nInitial MVP chunking strategy.\nEstablishes the retrieval q"
+    },
+    {
+      "query": "q16",
+      "rank": 5,
+      "chunk": "project_mvp.md#10",
+      "len": 95,
+      "is_expected_source": true,
+      "head": "## Postponed Features (Post-MVP)\n\nThese are valuable but not necessary"
+    },
+    {
+      "query": "q17",
+      "rank": 1,
+      "chunk": "project_mvp.md#10",
+      "len": 95,
+      "is_expected_source": true,
+      "head": "## Postponed Features (Post-MVP)\n\nThese are valuable but not necessary"
+    },
+    {
+      "query": "q17",
+      "rank": 3,
+      "chunk": "chunking_v2.md#31",
+      "len": 176,
+      "is_expected_source": false,
+      "head": "## Open Questions for Implementation\n\nThe following decisions are inte"
+    },
+    {
+      "query": "q17",
+      "rank": 4,
+      "chunk": "chunking_v1.md#3",
+      "len": 127,
+      "is_expected_source": false,
+      "head": "## Purpose\n\nInitial MVP chunking strategy.\nEstablishes the retrieval q"
+    },
+    {
+      "query": "q17",
+      "rank": 5,
+      "chunk": "project_mvp.md#19",
+      "len": 60,
+      "is_expected_source": true,
+      "head": "### Fine-Tuned Models\n\nReason:\n\nPremature optimization.\n\n---"
+    },
+    {
+      "query": "q18",
+      "rank": 1,
+      "chunk": "chunking_v1.md#4",
+      "len": 146,
+      "is_expected_source": false,
+      "head": "## Metadata emitted per chunk\n\n```json\n{\n  \"source\": \"notes.md\",\n  \"ch"
+    },
+    {
+      "query": "q18",
+      "rank": 2,
+      "chunk": "chunking_v2.md#20",
+      "len": 133,
+      "is_expected_source": false,
+      "head": "## Metadata Schema\n\nChunkerV2 extends the V1 metadata schema to suppor"
+    },
+    {
+      "query": "q18",
+      "rank": 3,
+      "chunk": "chunking_v2.md#21",
+      "len": 137,
+      "is_expected_source": false,
+      "head": "### V1 metadata (retained)\n\n```json\n{\n  \"source\": \"notes.md\",\n  \"chunk"
+    },
+    {
+      "query": "q18",
+      "rank": 5,
+      "chunk": "project_mvp.md#3",
+      "len": 82,
+      "is_expected_source": false,
+      "head": "### Chunking\n\nMust:\n\n- Split documents into chunks\n- Preserve source m"
+    },
+    {
+      "query": "q20",
+      "rank": 3,
+      "chunk": "project_mvp.md#4",
+      "len": 109,
+      "is_expected_source": false,
+      "head": "### Embedding Generation\n\nMust:\n\n- Generate embeddings for chunks\n- Ge"
+    }
+  ],
+  "short_chunks_at_rank1": [
+    {
+      "query": "q01",
+      "rank": 1,
+      "chunk": "project_mvp.md#3",
+      "len": 82,
+      "is_expected_source": false,
+      "head": "### Chunking\n\nMust:\n\n- Split documents into chunks\n- Preserve source m"
+    },
+    {
+      "query": "q04",
+      "rank": 1,
+      "chunk": "project_mvp.md#4",
+      "len": 109,
+      "is_expected_source": false,
+      "head": "### Embedding Generation\n\nMust:\n\n- Generate embeddings for chunks\n- Ge"
+    },
+    {
+      "query": "q06",
+      "rank": 1,
+      "chunk": "project_mvp.md#5",
+      "len": 80,
+      "is_expected_source": false,
+      "head": "### Vector Storage\n\nMust:\n\n- Store embeddings\n- Retrieve nearest neigh"
+    },
+    {
+      "query": "q09",
+      "rank": 1,
+      "chunk": "project_mvp.md#4",
+      "len": 109,
+      "is_expected_source": false,
+      "head": "### Embedding Generation\n\nMust:\n\n- Generate embeddings for chunks\n- Ge"
+    },
+    {
+      "query": "q17",
+      "rank": 1,
+      "chunk": "project_mvp.md#10",
+      "len": 95,
+      "is_expected_source": true,
+      "head": "## Postponed Features (Post-MVP)\n\nThese are valuable but not necessary"
+    },
+    {
+      "query": "q18",
+      "rank": 1,
+      "chunk": "chunking_v1.md#4",
+      "len": 146,
+      "is_expected_source": false,
+      "head": "## Metadata emitted per chunk\n\n```json\n{\n  \"source\": \"notes.md\",\n  \"ch"
+    }
+  ]
+}

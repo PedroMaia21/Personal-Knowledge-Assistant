@@ -1,0 +1,960 @@
+{
+  "date": "2026-12-08",
+  "top_k": 5,
+  "chunker_version": "v2",
+  "git_commit": "6f4d3f1032d5a8d8d56bb7700ef5885b778d3098",
+  "embedding_model": "nomic-embed-text",
+  "embedding_model_digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+  "timestamp": "2026-12-08T19:17:39+00:00",
+  "num_documents": 17,
+  "num_chunks": 125,
+  "num_queries": 20,
+  "accuracy_at_1": 0.55,
+  "hit_rate_at_k": 0.75,
+  "correct_at_1_count": 11,
+  "hit_in_topk_count": 15,
+  "wrong_rank_count": 4,
+  "complete_miss_count": 5,
+  "results": [
+    {
+      "id": "q01",
+      "query": "What is chunking?",
+      "expected_source": "chunking_v1.md",
+      "actual_top1": "data\\raw\\chunking.py",
+      "correct_at_1": false,
+      "hit_in_topk": true,
+      "top1_distance": 0.299,
+      "notes": "V1 baseline parameters and algorithm",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\chunking.py",
+          "chunk_index": 0,
+          "distance": 0.299,
+          "final_score": 0.7698
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 30,
+          "distance": 0.3203,
+          "final_score": 0.7574
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\chunking_v1.md",
+          "chunk_index": 5,
+          "distance": 0.3396,
+          "final_score": 0.7465
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 3,
+          "distance": 0.2734,
+          "final_score": 0.6853
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\chunking_v1.md",
+          "chunk_index": 0,
+          "distance": 0.3134,
+          "final_score": 0.6614
+        }
+      ]
+    },
+    {
+      "id": "q02",
+      "query": "What improvements are planned for ChunkerV2?",
+      "expected_source": "chunking_v2.md",
+      "actual_top1": "data\\raw\\chunking_v2.md",
+      "correct_at_1": true,
+      "hit_in_topk": true,
+      "top1_distance": 0.2315,
+      "notes": "Sentence-boundary awareness, code block protection, adaptive overlap",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 30,
+          "distance": 0.2315,
+          "final_score": 0.812
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\chunking_v1_eval_report.md",
+          "chunk_index": 15,
+          "distance": 0.2585,
+          "final_score": 0.7946
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 0,
+          "distance": 0.2651,
+          "final_score": 0.7904
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 33,
+          "distance": 0.2831,
+          "final_score": 0.7794
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 24,
+          "distance": 0.2419,
+          "final_score": 0.7052
+        }
+      ]
+    },
+    {
+      "id": "q03",
+      "query": "What went wrong with chunk boundaries in the evaluation?",
+      "expected_source": "chunking_v1_eval_report.md",
+      "actual_top1": "data\\raw\\chunking_v1_eval_report.md",
+      "correct_at_1": true,
+      "hit_in_topk": true,
+      "top1_distance": 0.2555,
+      "notes": "81% bad starts, 75% bad ends",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\chunking_v1_eval_report.md",
+          "chunk_index": 13,
+          "distance": 0.2555,
+          "final_score": 0.7965
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\chunking_v1_eval_report.md",
+          "chunk_index": 17,
+          "distance": 0.2682,
+          "final_score": 0.7885
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 23,
+          "distance": 0.2689,
+          "final_score": 0.7881
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\chunking_v1_eval_report.md",
+          "chunk_index": 15,
+          "distance": 0.2758,
+          "final_score": 0.7838
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\chunking_v1_eval_report.md",
+          "chunk_index": 2,
+          "distance": 0.2786,
+          "final_score": 0.7821
+        }
+      ]
+    },
+    {
+      "id": "q04",
+      "query": "What are embeddings and how are they generated?",
+      "expected_source": "embedding.py",
+      "actual_top1": "data\\raw\\project_mvp.md",
+      "correct_at_1": false,
+      "hit_in_topk": true,
+      "top1_distance": 0.2013,
+      "notes": "generate_embedding() and generate_embeddings()",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 4,
+          "distance": 0.2013,
+          "final_score": 0.8825
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 5,
+          "distance": 0.3639,
+          "final_score": 0.7832
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\notes.md",
+          "chunk_index": 8,
+          "distance": 0.3009,
+          "final_score": 0.7687
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\embedding.py",
+          "chunk_index": 0,
+          "distance": 0.3213,
+          "final_score": 0.7568
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\search.py",
+          "chunk_index": 0,
+          "distance": 0.4059,
+          "final_score": 0.7113
+        }
+      ]
+    },
+    {
+      "id": "q05",
+      "query": "How do I store chunks in ChromaDB?",
+      "expected_source": "chroma_store.py",
+      "actual_top1": "data\\raw\\chroma_store.py",
+      "correct_at_1": true,
+      "hit_in_topk": true,
+      "top1_distance": 0.2395,
+      "notes": "store_chunks() function",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\chroma_store.py",
+          "chunk_index": 0,
+          "distance": 0.2395,
+          "final_score": 0.8068
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\search.py",
+          "chunk_index": 0,
+          "distance": 0.3335,
+          "final_score": 0.7499
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\chunking_v1_eval_report.md",
+          "chunk_index": 3,
+          "distance": 0.3496,
+          "final_score": 0.7409
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 3,
+          "distance": 0.3625,
+          "final_score": 0.6339
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 5,
+          "distance": 0.3759,
+          "final_score": 0.6268
+        }
+      ]
+    },
+    {
+      "id": "q06",
+      "query": "What distance metric does the vector store use?",
+      "expected_source": "chroma_store.py",
+      "actual_top1": "data\\raw\\notes.md",
+      "correct_at_1": false,
+      "hit_in_topk": false,
+      "top1_distance": 0.308,
+      "notes": "hnsw:space = cosine in collection metadata",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\notes.md",
+          "chunk_index": 10,
+          "distance": 0.308,
+          "final_score": 0.7645
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\notes.md",
+          "chunk_index": 8,
+          "distance": 0.3152,
+          "final_score": 0.7603
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\reranker.py",
+          "chunk_index": 1,
+          "distance": 0.3548,
+          "final_score": 0.7381
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\helpers.py",
+          "chunk_index": 0,
+          "distance": 0.36,
+          "final_score": 0.7353
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 5,
+          "distance": 0.3074,
+          "final_score": 0.6649
+        }
+      ]
+    },
+    {
+      "id": "q07",
+      "query": "How is the RAG prompt assembled?",
+      "expected_source": "prompts.py",
+      "actual_top1": "data\\raw\\rag_assistant.py",
+      "correct_at_1": false,
+      "hit_in_topk": false,
+      "top1_distance": 0.3335,
+      "notes": "build_rag_prompt() and format_context_block()",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\rag_assistant.py",
+          "chunk_index": 0,
+          "distance": 0.3335,
+          "final_score": 0.8999
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\rag_assistant.py",
+          "chunk_index": 1,
+          "distance": 0.3896,
+          "final_score": 0.8696
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\notes.md",
+          "chunk_index": 7,
+          "distance": 0.3575,
+          "final_score": 0.7366
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\query.py",
+          "chunk_index": 0,
+          "distance": 0.3759,
+          "final_score": 0.7268
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\chunking_v1_eval_report.md",
+          "chunk_index": 6,
+          "distance": 0.4363,
+          "final_score": 0.6962
+        }
+      ]
+    },
+    {
+      "id": "q08",
+      "query": "What is the system prompt for the assistant?",
+      "expected_source": "prompts.py",
+      "actual_top1": "data\\raw\\prompts.py",
+      "correct_at_1": true,
+      "hit_in_topk": true,
+      "top1_distance": 0.419,
+      "notes": "SYSTEM_PROMPT constant \u2014 answer only from context",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\prompts.py",
+          "chunk_index": 0,
+          "distance": 0.419,
+          "final_score": 0.7047
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\notes.md",
+          "chunk_index": 4,
+          "distance": 0.4448,
+          "final_score": 0.6921
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\rag_assistant.py",
+          "chunk_index": 1,
+          "distance": 0.4486,
+          "final_score": 0.6903
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\llm.py",
+          "chunk_index": 0,
+          "distance": 0.457,
+          "final_score": 0.6863
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 0,
+          "distance": 0.4487,
+          "final_score": 0.5903
+        }
+      ]
+    },
+    {
+      "id": "q09",
+      "query": "What chat and embedding models are configured?",
+      "expected_source": "config.py",
+      "actual_top1": "data\\raw\\llm.py",
+      "correct_at_1": false,
+      "hit_in_topk": false,
+      "top1_distance": 0.3537,
+      "notes": "CHAT_MODEL = llama3.1, EMBEDDING_MODEL = nomic-embed-text",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\llm.py",
+          "chunk_index": 0,
+          "distance": 0.3537,
+          "final_score": 0.7387
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\notes.md",
+          "chunk_index": 9,
+          "distance": 0.3594,
+          "final_score": 0.7356
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\embedding.py",
+          "chunk_index": 0,
+          "distance": 0.3785,
+          "final_score": 0.7254
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\notes.md",
+          "chunk_index": 6,
+          "distance": 0.3811,
+          "final_score": 0.7241
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 4,
+          "distance": 0.3499,
+          "final_score": 0.6408
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "query": "What is the default number of chunks retrieved per query?",
+      "expected_source": "config.py",
+      "actual_top1": "data\\raw\\chunking_v2.md",
+      "correct_at_1": false,
+      "hit_in_topk": false,
+      "top1_distance": 0.3022,
+      "notes": "DEFAULT_TOP_K = 5",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 1,
+          "distance": 0.3022,
+          "final_score": 0.768
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\chunking_v1_eval_report.md",
+          "chunk_index": 6,
+          "distance": 0.3102,
+          "final_score": 0.7632
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\chunking_v1_eval_report.md",
+          "chunk_index": 4,
+          "distance": 0.3354,
+          "final_score": 0.7488
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\chunking_v1_eval_report.md",
+          "chunk_index": 17,
+          "distance": 0.337,
+          "final_score": 0.7479
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 6,
+          "distance": 0.3253,
+          "final_score": 0.6545
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "query": "How does the reranker compute its final score?",
+      "expected_source": "reranker.py",
+      "actual_top1": "data\\raw\\reranker.py",
+      "correct_at_1": true,
+      "hit_in_topk": true,
+      "top1_distance": 0.3545,
+      "notes": "distance_score + size_bonus + continuity_bonus",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\reranker.py",
+          "chunk_index": 3,
+          "distance": 0.3545,
+          "final_score": 1.0383
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\reranker.py",
+          "chunk_index": 4,
+          "distance": 0.2847,
+          "final_score": 0.9284
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\reranker.py",
+          "chunk_index": 2,
+          "distance": 0.3992,
+          "final_score": 0.8647
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\reranker.py",
+          "chunk_index": 0,
+          "distance": 0.3367,
+          "final_score": 0.7481
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\search.py",
+          "chunk_index": 1,
+          "distance": 0.4045,
+          "final_score": 0.712
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "query": "What is the continuity bonus and when does it apply?",
+      "expected_source": "reranker.py",
+      "actual_top1": "data\\raw\\chunking_v2.md",
+      "correct_at_1": false,
+      "hit_in_topk": true,
+      "top1_distance": 0.4377,
+      "notes": "+0.15 per adjacent chunk from same source already in result set",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 13,
+          "distance": 0.4377,
+          "final_score": 0.8456
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 14,
+          "distance": 0.4266,
+          "final_score": 0.751
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\reranker.py",
+          "chunk_index": 1,
+          "distance": 0.3675,
+          "final_score": 0.7313
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\notes.md",
+          "chunk_index": 14,
+          "distance": 0.4145,
+          "final_score": 0.7069
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 7,
+          "distance": 0.4377,
+          "final_score": 0.6956
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "query": "How are cosine distances converted to similarity scores?",
+      "expected_source": "helpers.py",
+      "actual_top1": "data\\raw\\helpers.py",
+      "correct_at_1": true,
+      "hit_in_topk": true,
+      "top1_distance": 0.2353,
+      "notes": "normalize_similarity() \u2014 max(0, min(1, 1 - distance))",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\helpers.py",
+          "chunk_index": 0,
+          "distance": 0.2353,
+          "final_score": 0.8095
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\reranker.py",
+          "chunk_index": 1,
+          "distance": 0.269,
+          "final_score": 0.788
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\notes.md",
+          "chunk_index": 10,
+          "distance": 0.316,
+          "final_score": 0.7599
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\reranker.py",
+          "chunk_index": 4,
+          "distance": 0.3472,
+          "final_score": 0.7423
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 6,
+          "distance": 0.363,
+          "final_score": 0.6337
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "query": "What file formats does the document loader support?",
+      "expected_source": "loader.py",
+      "actual_top1": "data\\raw\\project_mvp.md",
+      "correct_at_1": false,
+      "hit_in_topk": true,
+      "top1_distance": 0.3859,
+      "notes": "SUPPORTED_EXTENSIONS = ['.txt', '.md']",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 2,
+          "distance": 0.3859,
+          "final_score": 0.9215
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 1,
+          "distance": 0.4092,
+          "final_score": 0.8596
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 3,
+          "distance": 0.4163,
+          "final_score": 0.7561
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\chunking_v1_eval_report.md",
+          "chunk_index": 1,
+          "distance": 0.3855,
+          "final_score": 0.7218
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\loader.py",
+          "chunk_index": 0,
+          "distance": 0.3922,
+          "final_score": 0.7183
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "query": "How does the RAG pipeline work end to end?",
+      "expected_source": "rag_assistant.py",
+      "actual_top1": "data\\raw\\rag_assistant.py",
+      "correct_at_1": true,
+      "hit_in_topk": true,
+      "top1_distance": 0.3167,
+      "notes": "RAGAssistant.ask(): retrieve \u2192 build context \u2192 build prompt \u2192 generate",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\rag_assistant.py",
+          "chunk_index": 0,
+          "distance": 0.3167,
+          "final_score": 0.7595
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\notes.md",
+          "chunk_index": 7,
+          "distance": 0.3721,
+          "final_score": 0.7288
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\query.py",
+          "chunk_index": 0,
+          "distance": 0.3821,
+          "final_score": 0.7236
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\chunking_v1_eval_report.md",
+          "chunk_index": 6,
+          "distance": 0.4343,
+          "final_score": 0.6972
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\notes.md",
+          "chunk_index": 11,
+          "distance": 0.4499,
+          "final_score": 0.6897
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "query": "What are the MVP success criteria?",
+      "expected_source": "project_mvp.md",
+      "actual_top1": "data\\raw\\project_mvp.md",
+      "correct_at_1": true,
+      "hit_in_topk": true,
+      "top1_distance": 0.1558,
+      "notes": "Add doc in <5 min, retrieve consistently, grounded answers, weekly use",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 21,
+          "distance": 0.1558,
+          "final_score": 0.8652
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 24,
+          "distance": 0.3096,
+          "final_score": 0.6636
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\chunking_v1.md",
+          "chunk_index": 3,
+          "distance": 0.3224,
+          "final_score": 0.6562
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 0,
+          "distance": 0.364,
+          "final_score": 0.6332
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 10,
+          "distance": 0.3941,
+          "final_score": 0.6173
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "query": "What features are postponed after the MVP?",
+      "expected_source": "project_mvp.md",
+      "actual_top1": "data\\raw\\project_mvp.md",
+      "correct_at_1": true,
+      "hit_in_topk": true,
+      "top1_distance": 0.1206,
+      "notes": "Web UI, conversation memory, hybrid search, agents, multiple KBs",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 10,
+          "distance": 0.1206,
+          "final_score": 0.7924
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 21,
+          "distance": 0.3844,
+          "final_score": 0.7223
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 31,
+          "distance": 0.3889,
+          "final_score": 0.62
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\chunking_v1.md",
+          "chunk_index": 3,
+          "distance": 0.4003,
+          "final_score": 0.6142
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 19,
+          "distance": 0.4233,
+          "final_score": 0.6026
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "query": "What metadata does each chunk include?",
+      "expected_source": "chunking.py",
+      "actual_top1": "data\\raw\\chunking_v2.md",
+      "correct_at_1": false,
+      "hit_in_topk": false,
+      "top1_distance": 0.2517,
+      "notes": "source, chunk_index, chunk_length, chunker_version",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 20,
+          "distance": 0.2517,
+          "final_score": 0.8489
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 21,
+          "distance": 0.2666,
+          "final_score": 0.8395
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\chunking_v1.md",
+          "chunk_index": 4,
+          "distance": 0.1946,
+          "final_score": 0.7371
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 28,
+          "distance": 0.2786,
+          "final_score": 0.6821
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 3,
+          "distance": 0.288,
+          "final_score": 0.6764
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "query": "How does semantic search query ChromaDB?",
+      "expected_source": "search.py",
+      "actual_top1": "data\\raw\\search.py",
+      "correct_at_1": true,
+      "hit_in_topk": true,
+      "top1_distance": 0.2761,
+      "notes": "semantic_search() embeds query then calls collection.query()",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\search.py",
+          "chunk_index": 0,
+          "distance": 0.2761,
+          "final_score": 0.7836
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\chunking_v1_eval_report.md",
+          "chunk_index": 3,
+          "distance": 0.332,
+          "final_score": 0.7507
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\notes.md",
+          "chunk_index": 8,
+          "distance": 0.3324,
+          "final_score": 0.7505
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\chunking_v1_eval_report.md",
+          "chunk_index": 12,
+          "distance": 0.3813,
+          "final_score": 0.724
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\chroma_store.py",
+          "chunk_index": 0,
+          "distance": 0.3842,
+          "final_score": 0.7224
+        }
+      ]
+    },
+    {
+      "id": "q20",
+      "query": "How does the query pipeline wire retrieval to generation?",
+      "expected_source": "query.py",
+      "actual_top1": "data\\raw\\query.py",
+      "correct_at_1": true,
+      "hit_in_topk": true,
+      "top1_distance": 0.3244,
+      "notes": "answer_question(): retrieve \u2192 log \u2192 build prompt \u2192 generate",
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "data\\raw\\query.py",
+          "chunk_index": 0,
+          "distance": 0.3244,
+          "final_score": 0.755
+        },
+        {
+          "rank": 2,
+          "source": "data\\raw\\notes.md",
+          "chunk_index": 7,
+          "distance": 0.401,
+          "final_score": 0.7138
+        },
+        {
+          "rank": 3,
+          "source": "data\\raw\\rag_assistant.py",
+          "chunk_index": 0,
+          "distance": 0.444,
+          "final_score": 0.6925
+        },
+        {
+          "rank": 4,
+          "source": "data\\raw\\chunking_v2.md",
+          "chunk_index": 3,
+          "distance": 0.4496,
+          "final_score": 0.6898
+        },
+        {
+          "rank": 5,
+          "source": "data\\raw\\project_mvp.md",
+          "chunk_index": 4,
+          "distance": 0.4291,
+          "final_score": 0.5998
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
+import os
 import re
-from typing import List, Dict, Any, Iterator, NamedTuple, Optional, Tuple
+from typing import AbstractSet, List, Dict, Any, Iterator, NamedTuple, Optional, Set, Tuple
 
 from src.config.config_chunking import (
     CHUNKER_V1_SIZE,
@@ -8,6 +9,7 @@ from src.config.config_chunking import (
     CHUNKER_V2_SOFT_LIMIT,
     CHUNKER_V2_HARD_LIMIT,
     CHUNKER_V2_VERSION,
+    CHUNKER_V2_SECTION_BREAK_LEVEL,
 )
 
 # (start, end) character offsets into the original document text.
@@ -24,13 +26,18 @@ _LIST_ITEM = re.compile(r"( {0,3})(?:[-*+]|\d{1,9}[.)])(?:[ \t]|\r?$)")
 _TABLE_SEPARATOR = re.compile(
     r"[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t\r]*"
 )
+# Loose check used only to end a list's lazy continuation.
 _HEADING = re.compile(r" {0,3}#")
+# Strict ATX heading: 1–6 "#" then a space, tab or end of line. Setext
+# headings are not recognised.
+_ATX_HEADING = re.compile(r" {0,3}(#{1,6})(?:[ \t]|\r?$)")
 
 # Block kinds produced by structural segmentation.
 PROSE = "prose"
 CODE_BLOCK = "code_block"
 LIST = "list"
 TABLE = "table"
+HEADING = "heading"
 
 
 class _Block(NamedTuple):
@@ -105,6 +112,18 @@ class ChunkerV2:
 
     Implements the split-priority subset of chunking_v2.md:
 
+        Level 1 – headings, in Markdown documents only (see
+                  chunk_document). ATX headings (H1–H6, "#" through
+                  "######") are recognised outside code blocks and
+                  interrupt a paragraph.
+                  A heading is never merged into the content before it; it
+                  is attached to the first unit of its body (consecutive
+                  headings chain first) whenever that fits the hard limit,
+                  so a chunk does not end on a bare heading. By default
+                  (section_break_level 0) no heading level forces a new
+                  chunk. Setting section_break_level to N (e.g. 3 for
+                  H1–H3) makes a heading at or above level N always start
+                  a new chunk, for experiments.
         Structures – fenced code blocks, lists and tables are recognised
                   before paragraph splitting. One that fits within the hard
                   limit is never split; a larger one is split only at its own
@@ -124,29 +143,39 @@ class ChunkerV2:
     boundaries first – its paragraphs and nested items, recursively – and
     only a part with no such boundary falls back to Level 3 then Level 4.
 
-    The resulting units are packed greedily into chunks up to the soft limit.
-    A single unit between the soft and hard limits becomes its own chunk, so
-    every chunk is <= hard_limit.
+    The resulting units are packed greedily into chunks up to the soft limit,
+    except across a section break. A single unit between the soft and hard
+    limits becomes its own chunk, so every chunk is <= hard_limit.
 
     Chunk text is a slice of the original document, so content (including
     internal whitespace) is preserved exactly; only the whitespace between
     chunks is dropped. No overlap is applied.
 
-    Not yet implemented: headings (Level 1), overlap, and the extended V2
-    metadata schema.
+    A heading can still end up alone when its first body unit is too large
+    to share a chunk with it (within the heading's length of the hard limit).
+
+    Not yet implemented: overlap and the extended V2 metadata schema.
     """
 
     soft_limit: int = CHUNKER_V2_SOFT_LIMIT
     hard_limit: int = CHUNKER_V2_HARD_LIMIT
+    section_break_level: int = CHUNKER_V2_SECTION_BREAK_LEVEL
     version: str = CHUNKER_V2_VERSION
 
     def chunk_document(
         self,
         text: str,
         source: str = "unknown",
+        markdown: Optional[bool] = None,
     ) -> List[Dict[str, Any]]:
         """
         Splits *text* into boundary-aligned chunks.
+
+        Headings are recognised only when the document is Markdown: as given
+        by *markdown*, or, when that is None, when *source* ends in ".md"
+        (the loader's only Markdown extension). Other documents, such as
+        Python files whose "# comment" lines would otherwise read as
+        headings, are chunked without headings.
 
         Returns a list of chunk dicts with the same shape as ChunkerV1:
             text            – the raw chunk string
@@ -154,26 +183,43 @@ class ChunkerV2:
         """
         if not text or text.isspace():
             return []
+        if markdown is None:
+            markdown = os.path.splitext(source)[1].lower() == ".md"
 
         units: List[Span] = []
-        for block in _segment(text):
+        # Starts of units that open a section; packing never merges across them.
+        section_starts: Set[int] = set()
+        # True while units[-1] ends with a heading not yet attached to its body.
+        open_heading = False
+        for block in _segment(text, headings=markdown):
             start, end = block.span
             if end - start <= self.hard_limit:
                 block_units = [block.span]
-            elif block.kind == PROSE:
+            elif block.kind in (PROSE, HEADING):
                 block_units = self._prose_units(text, start, end)
             else:
                 block_units = self._structure_units(text, block)
 
-            # Blocks with no blank line between them read as one paragraph
-            # (e.g. "Steps:" directly above a list); keep them together when
-            # they fit, as the paragraph splitter would have.
-            if block.joined and units and block_units[0][1] - units[-1][0] <= self.hard_limit:
+            # A pending heading takes the first unit of what follows it
+            # (its body, or the next heading of a chain). Otherwise, blocks
+            # with no blank line between them read as one paragraph (e.g.
+            # "Steps:" directly above a list) and are kept together when they
+            # fit, as the paragraph splitter would have – except a heading,
+            # which never joins the content before it.
+            attach = open_heading or (block.joined and block.kind != HEADING)
+            if attach and units and block_units[0][1] - units[-1][0] <= self.hard_limit:
                 units[-1] = (units[-1][0], block_units.pop(0)[1])
+                first_unit_start = units[-1][0]
+            else:
+                first_unit_start = block_units[0][0]
             units.extend(block_units)
 
+            open_heading = block.kind == HEADING
+            if open_heading and _heading_level(text, block.span) <= self.section_break_level:
+                section_starts.add(first_unit_start)
+
         chunks: List[Dict[str, Any]] = []
-        for index, (start, end) in enumerate(self._pack(units)):
+        for index, (start, end) in enumerate(self._pack(units, section_starts)):
             slice_ = text[start:end]
             chunks.append({
                 "text": slice_,
@@ -187,11 +233,14 @@ class ChunkerV2:
 
         return chunks
 
-    def _pack(self, units: List[Span]) -> Iterator[Span]:
-        """Greedily merges consecutive units while the merged span fits the soft limit."""
+    def _pack(self, units: List[Span], breaks: AbstractSet[int] = frozenset()) -> Iterator[Span]:
+        """
+        Greedily merges consecutive units while the merged span fits the soft
+        limit. A unit whose start is in *breaks* always begins a new chunk.
+        """
         current: Optional[Span] = None
         for start, end in units:
-            if current and end - current[0] <= self.soft_limit:
+            if current and start not in breaks and end - current[0] <= self.soft_limit:
                 current = (current[0], end)
             else:
                 if current:
@@ -296,14 +345,18 @@ def _strip_span(text: str, start: int, end: int) -> Optional[Span]:
 
 # ── Structural segmentation (ChunkerV2) ─────────────────────
 
-def _segment(text: str) -> List[_Block]:
+def _segment(text: str, headings: bool = False) -> List[_Block]:
     """
     Splits *text* into prose paragraphs and Markdown structures.
 
-    Lines are scanned top to bottom. A fenced code block, table or list may
-    start on any non-blank line (interrupting a paragraph); everything else
-    is prose, grouped into paragraphs by blank lines exactly as before.
+    Lines are scanned top to bottom. A fenced code block, table or list
+    (and, when *headings* is set, an ATX heading) may start on any non-blank
+    line (interrupting a paragraph); everything else is prose, grouped into
+    paragraphs by blank lines exactly as before.
     """
+    scans = (_scan_code_block, _scan_heading, _scan_table, _scan_list)
+    if not headings:
+        scans = (_scan_code_block, _scan_table, _scan_list)
     lines = _line_spans(text)
     blocks: List[_Block] = []
     paragraph: List[int] = []
@@ -325,7 +378,7 @@ def _segment(text: str) -> List[_Block]:
             flush_paragraph()
             i += 1
             continue
-        for scan in (_scan_code_block, _scan_table, _scan_list):
+        for scan in scans:
             found = scan(text, lines, i)
             if found:
                 flush_paragraph()
@@ -355,6 +408,18 @@ def _scan_code_block(text: str, lines: List[Span], i: int) -> Optional[Tuple[_Bl
         last += 1
     last = min(last, len(lines) - 1)
     return _structure_block(text, lines, CODE_BLOCK, i, last, range(i, last + 1)), last + 1
+
+
+def _scan_heading(text: str, lines: List[Span], i: int) -> Optional[Tuple[_Block, int]]:
+    """A single ATX heading line (H1–H6); it interrupts a paragraph."""
+    if not _ATX_HEADING.match(_line(text, lines[i])):
+        return None
+    return _Block(HEADING, _lines_span(text, lines, i, i), []), i + 1
+
+
+def _heading_level(text: str, span: Span) -> int:
+    """Level (1–6) of the ATX heading that starts at *span*."""
+    return len(_ATX_HEADING.match(text, span[0], span[1]).group(1))
 
 
 def _scan_table(text: str, lines: List[Span], i: int) -> Optional[Tuple[_Block, int]]:
